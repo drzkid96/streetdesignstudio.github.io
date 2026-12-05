@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-sr4">SR4 &middot; Other</a></dd>
 <dt>Colors</dt><dd>Black legend on white with a fluorescent yellow-green SCHOOL panel</dd>
 <dt>Source</dt><dd><a href="https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/signs/sr/f0019396-sr4-1-a11y.pdf">Caltrans sign specification SR4-1(CA) (PDF)</a></dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=SR4-1%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=SR4-1%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

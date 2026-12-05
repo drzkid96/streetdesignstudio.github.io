@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-sc6">SC6 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 6I-1(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=SC6-3P%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=SC6-3P%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-m4">M4 &middot; Other</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — FLUORESCENT PINK</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 5-60</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=M4-8bP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=M4-8bP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

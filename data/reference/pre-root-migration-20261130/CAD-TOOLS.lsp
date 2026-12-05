@@ -1,4 +1,4 @@
-;;; CAD-TOOLS.lsp  ·  SoCal Super Standards block tools for AutoCAD
+;;; CAD-TOOLS.lsp  ·  Street Design Studio block tools for AutoCAD
 ;;;
 ;;; DYNEXPORT
 ;;;   Copies every dynamic block in the current drawing into one clean library drawing,

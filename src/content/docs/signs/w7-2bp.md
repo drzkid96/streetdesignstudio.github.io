@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-w7">W7 &middot; Grades</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — YELLOW (RETROREFLECTIVE) J K L M N P Q R 6.212 5.912 2 1.266 9.179 4.052 4.051 1.5 A B C D E F G H 24 18 0.375 0.625 3 3 C 1.5 6.213</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 3-67</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=W7-2bP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=W7-2bP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-sw24">SW24 &middot; Other</a></dd>
 <dt>Colors</dt><dd>Black legend and border on fluorescent yellow-green</dd>
 <dt>Source</dt><dd><a href="https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/signs/sw/f0019433-sw24-1-a11y.pdf">Caltrans sign specification SW24-1(CA) (PDF)</a></dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=SW24-1%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=SW24-1%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

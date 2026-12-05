@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-w9">W9 &middot; Lane ends</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — YELLOW (RETROREFLECTIVE) A B C D E F G H J K L M N P Q 216 30 0.75 1.25 9 12 E 15 E 7.5 VAR 45.135 59.652 VAR VAR VAR 6</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 3-122</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=W9-6gP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=W9-6gP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

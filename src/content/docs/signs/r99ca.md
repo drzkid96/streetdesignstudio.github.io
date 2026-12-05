@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r99">R99 &middot; Other</a></dd>
 <dt>Colors</dt><dd>White legend on blue</dd>
 <dt>Source</dt><dd><a href="https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/signs/r/r99-r99b-a11y.pdf">Caltrans sign specification R99(CA) (PDF)</a></dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R99%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R99%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

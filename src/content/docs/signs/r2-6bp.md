@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r2">R2 &middot; Speed limits</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — WHITE (RETROREFLECTIVE)</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 2-34</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R2-6bP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R2-6bP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

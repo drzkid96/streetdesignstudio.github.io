@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r36">R36 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 2B-30</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R36%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R36%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

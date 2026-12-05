@@ -238,7 +238,7 @@ class MediaPreservation(unittest.TestCase):
 class MediaLinkRewriting(unittest.TestCase):
     def test_root_and_project_links_preserve_external_and_already_sharded_urls(self):
         rules = {'shards': {'streetdesign-media-1': ['figs/']}}
-        for base in ('', '/SoCal-Super-Standards'):
+        for base in ('', '/legacy-base'):
             with self.subTest(base=base), mock.patch.object(media, 'BASE', base):
                 rewrite = media.rewriter(rules)
                 original = json.dumps({'local': base + '/figs/example.svg',

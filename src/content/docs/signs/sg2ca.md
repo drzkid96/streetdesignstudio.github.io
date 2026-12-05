@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-sg2">SG2 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 2M-2(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=SG2%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=SG2%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-w8">W8 &middot; Roadway and weather conditions</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — YELLOW (RETROREFLECTIVE) A B C D E F G H J 24 12 0.375 0.625 3 6 E 6.602 6.601 1.5 30 18 0.375 0.625 5 8 E 8.802 8.802 1.5</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 3-85</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=W8-5aP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=W8-5aP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

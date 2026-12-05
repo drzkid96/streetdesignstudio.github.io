@@ -22,7 +22,7 @@ Each full attempt used a new `sss-site-build-20261130-vN` output directory. No p
 
 The missing homepage asset was restored from the already published SSS API, validated against all seven expected county identifiers, and created only while its local target was absent:
 
-- URL: `https://drzkid96.github.io/SoCal-Super-Standards/api/v2/home-map.json`
+- URL: `https://streetdesignstudio.github.io/api/v2/home-map.json`
 - Length: **21,883 bytes**
 - SHA-256: `aa874b9f317bf05e5b42fc5c8810662bd99983f0317c529836c0fe3c1725c7f7`
 

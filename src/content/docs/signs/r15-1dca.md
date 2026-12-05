@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r15">R15 &middot; Rail and LRT crossings</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 8B-1(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R15-1D%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R15-1D%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

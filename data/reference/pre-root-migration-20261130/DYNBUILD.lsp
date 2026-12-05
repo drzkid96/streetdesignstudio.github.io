@@ -1,4 +1,4 @@
-;;; DYNBUILD.lsp  ·  SoCal Super Standards dynamic blocks (v6, plan revision 2)
+;;; DYNBUILD.lsp  ·  Street Design Studio dynamic blocks (v6, plan revision 2)
 ;;;
 ;;; Unzip DYNBUILD.zip into one folder, open DYNAMIC-SOURCE.dwg, APPLOAD this file, then run:
 ;;;   DYNTEST    builds four samples (continental crosswalk, lane word, loop detector, signal standard)

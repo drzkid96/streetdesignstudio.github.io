@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r130">R130 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 2G-101(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R130P%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R130P%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

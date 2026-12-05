@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r3">R3 &middot; Movement prohibition and lane control</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — WHITE (RETROREFLECTIVE) A B C D E F G H J K L 30 12 0.375 0.625 4 4 C 8.563 2.376 0.374 10.564 1.5</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 2-56</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R3-5dP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R3-5dP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

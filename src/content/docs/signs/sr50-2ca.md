@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-sr50">SR50 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 2G-1(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=SR50-2%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=SR50-2%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

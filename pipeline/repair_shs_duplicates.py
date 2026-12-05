@@ -124,7 +124,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-{rec['series'].lower()}">{escape(rec['series'])} &middot; {escape(rec['series_name'])}</a></dd>
 <dt>Colors</dt><dd>{escape(rec['colors'].split(rec['code'])[0].strip())}</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4 · {source_links}</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code={rec['code']}">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code={rec['code']}">LA County street map</a></dd>
 </dl>
 </div>
 </div>

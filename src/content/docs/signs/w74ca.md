@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-w74">W74 &middot; Other</a></dd>
 <dt>Colors</dt><dd>Black legend and border on yellow</dd>
 <dt>Source</dt><dd><a href="https://dot.ca.gov/-/media/dot-media/programs/safety-programs/documents/signs/w/f0019502-w74-a11y.pdf">Caltrans sign specification W74(CA) (PDF)</a></dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=W74%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=W74%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

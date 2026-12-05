@@ -42,10 +42,10 @@ file grows beyond the size threshold.
 
 | Repository | Published families |
 |---|---|
-| `sss-media-1` | LADOT, federal MUTCD, California MUTCD, FHWA SHS and SHS figures |
-| `sss-media-2` | Regional sheets, LADOT publications, transit publications and operator pages |
+| `streetdesign-media-1` | LADOT, federal MUTCD, California MUTCD, FHWA SHS and SHS figures |
+| `streetdesign-media-2` | Regional sheets, LADOT publications, transit publications and operator pages |
 
-Both use the same `https://drzkid96.github.io` origin as the site. Relative links are rewritten
+Both use the same `https://streetdesignstudio.github.io` origin as the site. Relative links are rewritten
 after the build. The main site publishes only after each shard serves its expected manifest.
 
 `python pipeline/media_shards.py --plan` validates the split layout without credentials. Run it
@@ -74,16 +74,16 @@ diagnosis. The manifest excludes Git internals and is stable across repeated cal
 
 Operator checklist (GitHub Free, no paid setting required):
 
-1. Sign in as `drzkid96` with repository administration access. Create **public** repositories
-   `sss-media-1` and `sss-media-2` at https://github.com/new, initializing each with a README.
+1. Sign in with `StreetDesignStudio` organization with repository administration access. Create **public** repositories
+   `streetdesign-media-1` and `streetdesign-media-2` at https://github.com/new, initializing each with a README.
 2. In each repository, use the branch selector to create `gh-pages` from its initial branch.
 3. Open **Settings → Pages** in each repository. Select **Deploy from a branch**, branch
    **gh-pages**, folder **/ (root)**, and save. Preserve the initial README and branch.
 4. Open **Settings → Developer settings → Personal access tokens → Fine-grained tokens** on the
-   account. Choose owner `drzkid96`, **Only select repositories**, and select those two repositories.
+   account. Choose owner `StreetDesignStudio`, **Only select repositories**, and select those two repositories.
    Set repository permissions **Contents: Read and write** and **Pages: Read-only**. Choose an
    appropriate expiration and generate the token. Do not put it in a chat or source file.
-5. In `SoCal-Super-Standards`, open **Settings → Secrets and variables → Actions → New repository
+5. In `StreetDesignStudio/streetdesignstudio.github.io`, open **Settings → Secrets and variables → Actions → New repository
    secret**. Name it **MEDIA_TOKEN** and paste the token directly into the secret-value field.
 6. After the reviewed integration is on `main`, run **Actions → Deploy to GitHub Pages → Run
    workflow** on `main`. The job verifies each live storage manifest before publishing the main

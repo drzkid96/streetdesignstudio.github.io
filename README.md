@@ -6,6 +6,8 @@ Searchable traffic engineering standards for Southern California: CA MUTCD 2026,
 
 Live site: https://streetdesignstudio.github.io/
 
+Canonical repository: https://github.com/StreetDesignStudio/streetdesignstudio.github.io (this repository is a legacy personal fork).
+
 ## How it works
 - `pipeline/` Python scripts turn the official PDFs into site content and structured data (each record keeps its source document and page).
 - `src/content/docs/` generated and hand-written pages (Astro + Starlight).
@@ -28,7 +30,6 @@ GitHub Pages serves at most 1 GB per site. The configured layout uses:
 - **Media shards**: figures, sheet images, publication PDFs and downloads, served by `streetdesignstudio.github.io/streetdesign-media-1/` and `streetdesign-media-2/`. `data/reference/storage.json` maps folders to repositories. After the tests, `pipeline/media_shards.py` prepares the split build and checks each shard's size. On `main` it publishes a normal fast-forward commit on `gh-pages`, retaining earlier paths and Git history. The main site deploys only after every changed shard serves its new manifest. `MEDIA_TOKEN` needs the media repositories' contents and Pages permissions.
 - **Download-store fallback**: when media shards are not configured, `pipeline/asset_store.py` moves eligible large downloads to immutable, content-hashed release assets. Earlier assets remain available. Missing `MEDIA_TOKEN` retains the real unsplit media payload, which must pass the size budget.
 
-Old drzkid96.github.io/SoCal-Super-Standards/ links forward to the same page here.
 
 ### Rebuilding the reference site
 

@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-w4">W4 &middot; Merging and lanes</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — YELLOW (RETROREFLECTIVE)</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=W4-4aP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=W4-4aP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

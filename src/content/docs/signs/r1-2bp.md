@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r1">R1 &middot; STOP, YIELD, and pedestrian crossing</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — WHITE (RETROREFLECTIVE) 2-4 B J K M L N K P Q</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R1-2bP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R1-2bP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

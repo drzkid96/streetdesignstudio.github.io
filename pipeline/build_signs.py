@@ -353,7 +353,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="{BASE}/signs/#series-{rec['series'].lower()}">{esc(rec['series'])} &middot; {esc(rec['series_name'])}</a></dd>
 <dt>Colors</dt><dd>{esc(rec['colors'].split(rec['code'])[0].strip() if rec['colors'] else 'See layout')}</dd>
 <dt>Source</dt><dd>{source_link(rec)}{(', page ' + esc(rec['page_label'])) if rec.get('page_label') else ''}</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code={urllib.parse.quote(rec['code'])}">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code={urllib.parse.quote(rec['code'])}">LA County street map</a></dd>
 </dl>
 </div>
 </div>

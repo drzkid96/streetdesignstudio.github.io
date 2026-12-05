@@ -11,7 +11,7 @@ in full below; its inclusion here does not reactivate sign integration or public
 
 ## 1. Existing municipal standards atlas
 
-The published [SSS geographic API](https://drzkid96.github.io/SoCal-Super-Standards/api/v2/layers.json)
+The published [SSS geographic API](https://streetdesignstudio.github.io/api/v2/layers.json)
 declares snapshot **2026-11-26**, version 2 and EPSG:4326. Its live layer manifest and places list
 were cached and checked for this inventory. Summing the seven county records gives:
 
@@ -296,7 +296,7 @@ those identifiers.
 
 ### Existing-conditions basemap kit
 
-The additive portion of [PR 53](https://github.com/drzkid96/SoCal-Super-Standards/pull/53) supplies
+The additive portion of [PR 53](https://github.com/StreetDesignStudio/streetdesignstudio.github.io/pull/53) supplies
 `data/reference/basemap/`, the checker/page/template generators, its synthetic test and
 `BASEMAP-EXISTING.dwt`. It is a distinct drafting profile. The template uses international feet
 (`INSUNITS=2`), `SSS_BASEMAP` metadata and a 0.05-degree curb-angle check. These assumptions differ
@@ -309,7 +309,7 @@ the normalizer and binary sign-cell/master data. The basemap import does not app
 
 ### Sign matching
 
-[PR 52](https://github.com/drzkid96/SoCal-Super-Standards/pull/52) parks a Python sign matcher and
+[PR 52](https://github.com/StreetDesignStudio/streetdesignstudio.github.io/pull/52) parks a Python sign matcher and
 optional ONNX model under `integrations/sign-match/`. It was not wired into site startup at the
 audited snapshot. Its reported matching scores are author-reported test results, not a new
 independent validation performed for this inventory. Browser inference and an independently
@@ -334,8 +334,8 @@ the app or call those providers.
 
 | PR | Audited head | Observed status on 2026-11-30 |
 |---|---|---|
-| [52](https://github.com/drzkid96/SoCal-Super-Standards/pull/52) | `1194879bd2a15e20d90d285443ea7eb74d192f4b` | Open, mergeable; build run 46406525021 succeeded; PR deploy skipped |
-| [53](https://github.com/drzkid96/SoCal-Super-Standards/pull/53) | `3c983ebf30e6d1e843b4f8c288f1fcf3f780c066` | Open, mergeable; build run 46416142873 succeeded; PR deploy skipped |
+| [52](https://github.com/StreetDesignStudio/streetdesignstudio.github.io/pull/52) | `1194879bd2a15e20d90d285443ea7eb74d192f4b` | Open, mergeable; build run 46406525021 succeeded; PR deploy skipped |
+| [53](https://github.com/StreetDesignStudio/streetdesignstudio.github.io/pull/53) | `3c983ebf30e6d1e843b4f8c288f1fcf3f780c066` | Open, mergeable; build run 46416142873 succeeded; PR deploy skipped |
 | 9 | Not inspected for this task | Left untouched |
 
 These are audited statuses, not promises that the PR state will remain unchanged. This inventory
@@ -363,8 +363,8 @@ refreshes, inferred curb selection and symbolic driveway geometry remain visible
 
 Primary source locations:
 
-- [SSS geographic manifest](https://drzkid96.github.io/SoCal-Super-Standards/api/v2/layers.json)
-- [SSS places](https://drzkid96.github.io/SoCal-Super-Standards/api/v2/places.json)
+- [SSS geographic manifest](https://streetdesignstudio.github.io/api/v2/layers.json)
+- [SSS places](https://streetdesignstudio.github.io/api/v2/places.json)
 - [FP source snapshot](https://github.com/drzkid96/fp-sign-inventory/tree/9e506cc444e417c5c68ee252b1920313d13d925f)
 - [FP thematic registry](https://drzkid96.github.io/fp-sign-inventory/data/layers.json)
 - [FP publication index](https://drzkid96.github.io/fp-sign-inventory/data/layers/index.json)

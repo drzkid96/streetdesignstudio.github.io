@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-r2">R2 &middot; Speed limits</a></dd>
 <dt>Colors</dt><dd>LEGEND, BORDER — BLACK BACKGROUND — WHITE (RETROREFLECTIVE) A B C D E F G H J K L M 24 0.375 0.625 4 4 D 2.5 10 E 3.5 7.907 7.906 VAR* 1.5 36 0.625 0.875 6 6 D 5 13 E 6 11.860 11.860 VAR* 2.25 48 0.75 1.25 8 8 D 8 16 E 8 15.813 15.813 VAR* 3</dd>
 <dt>Source</dt><dd>FHWA SHS 2024, Releases 1-4, page 2-22</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=R2-2aP">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=R2-2aP">LA County street map</a></dd>
 </dl>
 </div>
 </div>

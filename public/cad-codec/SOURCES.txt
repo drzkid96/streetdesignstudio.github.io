@@ -5,4 +5,4 @@ SHA-256 of source archive: aaa56c9f2e77ffc0fde8408ab6931f4ae71e35f681e6b8d327776
 Bridge and complete build instructions: pipeline/browser_cad/codec.c and pipeline/browser_cad/build.sh in this site's source repository.
 Build system: WASI SDK 25.0, static library, reactor interface, memory-backed file streams, compressed WebAssembly module.
 Browser filesystem adapter: @bjorn3/browser_wasi_shim 0.4.2, MIT. Copyright and license in vendor/WASI-SHIM-LICENSE.txt.
-https://github.com/drzkid96/tree/main/pipeline/browser_cad
+https://github.com/StreetDesignStudio/streetdesignstudio.github.io/tree/main/pipeline/browser_cad

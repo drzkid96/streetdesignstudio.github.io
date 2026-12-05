@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-sw95">SW95 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 2F-102(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=SW95%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=SW95%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

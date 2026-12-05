@@ -16,7 +16,7 @@ tableOfContents: false
 <dt>Series</dt><dd><a href="/signs/#series-s29">S29 &middot; Other</a></dd>
 <dt>Colors</dt><dd>See layout</dd>
 <dt>Source</dt><dd>CA MUTCD 2026, Figure 2M-2(CA)</dd>
-<dt>On the map</dt><dd><a href="https://drzkid96.github.io/fp-sign-inventory/?code=S29%28CA%29">LA County street map</a></dd>
+<dt>On the map</dt><dd><a href="/map/?code=S29%28CA%29">LA County street map</a></dd>
 </dl>
 </div>
 </div>

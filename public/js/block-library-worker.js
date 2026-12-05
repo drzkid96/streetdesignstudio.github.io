@@ -121,7 +121,7 @@ function compose(template, list, options) {
     for (const [a1, b1, c1, d1] of [[0, 0, W, 0], [W, 0, W, H], [W, H, 0, H], [0, H, 0, 0], [0, titleH, W, titleH]])
       model.push(line(ox + a1, b1, ox + c1, d1, 'G-SHEET'));
     model.push(mtext((options.title || 'BLOCK LIBRARY').toUpperCase() + '  ·  ' + String(sheetGroup[i]).toUpperCase(), ox + 0.3 * k, titleH / 2, 0.3 * k, 'G-SHEET-TEXT', 4));
-    model.push(mtext('PLAN SCALE 1" = ' + k + "'  ·  SHEET " + i + ' OF ' + sheet + '  ·  SOCAL SUPER STANDARDS', ox + W - 0.3 * k, titleH / 2, 0.18 * k, 'G-SHEET-TEXT', 6));
+    model.push(mtext('PLAN SCALE 1" = ' + k + "'  ·  SHEET " + i + ' OF ' + sheet + '  ·  STREET DESIGN STUDIO', ox + W - 0.3 * k, titleH / 2, 0.18 * k, 'G-SHEET-TEXT', 6));
   }
   const xmax = Math.max(1, sheet) * (W + 4 * k), ymax = H;
   const values = {RECORDS: records.join(''), BLOCKS: defs.join(''), ENTITIES: model.join(''), NEXT: handle(), COUNT: records.length + 2,

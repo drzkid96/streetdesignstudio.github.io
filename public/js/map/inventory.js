@@ -45,7 +45,7 @@ function drawSVG(kind) {
 /* sign faces */
 /* agency codes with suffixes, old Caltrans numbers or removal flags point at their library face (assets/signs/alias.json) */
 let ALIAS = {}; const UNDRAWN = new Map(), UNDRAWN_RECORDS = new Map(), FAILED_FACES = new Set();
-/* ?code=R1-1 (from a SoCal Super Standards sign page): only that sign is drawn */
+/* ?code=R1-1 (from a Street Design Studio sign page): only that sign is drawn */
 let ONLY = famKey(new URLSearchParams(location.search).get('code') || '') || null;
 const resolve = k => { k = String(ALIAS[k] || k).split('@')[0]; return IDX[k]?.icon ? k : IDX[k + 'ca']?.icon ? k + 'ca' : null; };
 const NUMERIC = ['r2-1', 'w13-1p'];

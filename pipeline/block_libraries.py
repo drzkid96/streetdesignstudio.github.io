@@ -53,7 +53,7 @@ def sheet(doc, name, region, units, title, group):
     lay.add_text(f'{title}  ·  {group.upper()}', height=0.3,
                  dxfattribs={'layer': 'G-SHEET-TEXT', 'style': 'ROMANS'}).set_placement(
         (MARGIN + 0.3, MARGIN + TITLE_H / 2), align=ezdxf.enums.TextEntityAlignment.MIDDLE_LEFT)
-    lay.add_text(f'SCALE {scale_text}   ·   SOCAL SUPER STANDARDS', height=0.18,
+    lay.add_text(f'SCALE {scale_text}   ·   STREET DESIGN STUDIO', height=0.18,
                  dxfattribs={'layer': 'G-SHEET-TEXT', 'style': 'ROMANS'}).set_placement(
         (SHEET[0] - MARGIN - 0.3, MARGIN + TITLE_H / 2), align=ezdxf.enums.TextEntityAlignment.MIDDLE_RIGHT)
     cx, cy = SHEET[0] / 2, MARGIN + TITLE_H + h / 2
