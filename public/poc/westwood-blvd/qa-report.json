@@ -14,8 +14,44 @@
     6429281.0,
     1840810.0
   ],
-  "data_source": "Mapillary Street-Level Imagery 3D CV + OpenCV Z20 Road-Frame Aerial CV + LA BOE / NavigateLA / LADOT GIS",
+  "data_source": "Weighted Multi-Source Fusion: LA BOE / NavigateLA / LADOT GIS + Mapillary 3D CV + OpenCV Z20 Road-Frame Aerial CV",
   "cad_standard": "LADOT CAD Standards (Feb 2005 Plates 8\u201316) \u00b7 0.5 ft rounding",
+  "source_weights": {
+    "intersection_control": {
+      "ladot_county_signals_gis": 0.95,
+      "ladot_stop_yield_gis": 0.88,
+      "mapillary_3d_signal_cv": 0.72,
+      "osm_control_gis": 0.65,
+      "mapillary_3d_sign_cv": 0.6,
+      "aerial_z20_cv": 0.45
+    },
+    "lane_configuration": {
+      "aerial_z20_roadframe_cv": 0.9,
+      "la_boe_curb_width_geometry": 0.88,
+      "mapillary_3d_arrows_signs_cv": 0.78,
+      "ladot_meters_gis": 0.75,
+      "ladot_walkbike_gis": 0.7,
+      "ladot_tmc_adt_speeds_gis": 0.65,
+      "transit_routes_gis": 0.55,
+      "county_cl_class_gis": 0.5
+    }
+  },
+  "intersection_control_summary": {
+    "controlled_intersections_total": 35,
+    "by_control_type": {
+      "pedestrian_signal": 1,
+      "signalized": 23,
+      "two_way_stop": 11
+    },
+    "prior_gis_layers_fused": {
+      "ladot_parking_meters": 261,
+      "ladot_walkbike_records": 2,
+      "ladot_adt_counts": 1,
+      "ladot_tmc_turning_counts": 3,
+      "ladot_speed_surveys": 0,
+      "transit_routes": 34
+    }
+  },
   "imagery_cv_summary": {
     "mapillary_streetview_photos_indexed": 1807,
     "mapillary_3d_cv_features": 331,
@@ -30,25 +66,25 @@
       "traffic_signal_head": 104,
       "utility_pole": 29
     },
-    "aerial_z20_intersections_scanned": 22,
-    "aerial_z20_intersections_total": 22,
+    "aerial_z20_intersections_scanned": 35,
+    "aerial_z20_intersections_total": 35,
     "aerial_z20_coverage_pct": 100.0,
-    "aerial_z20_legs_scanned": 83,
-    "aerial_z20_tiles_processed": 586,
+    "aerial_z20_legs_scanned": 128,
+    "aerial_z20_tiles_processed": 941,
     "aerial_cv_by_type": {
-      "crosswalk": 63,
-      "pavement_marking": 359,
+      "crosswalk": 76,
+      "pavement_marking": 431,
       "curb_color": 0
     }
   },
   "asset_types_covered": 13,
   "asset_type_counts": {
-    "crosswalk": 63,
+    "crosswalk": 74,
     "curb": 169,
     "curb_ramp": 101,
     "fire_hydrant": 13,
     "mutcd_sign": 81,
-    "pavement_marking": 367,
+    "pavement_marking": 436,
     "pedestrian_signal_equipment": 20,
     "sidewalk": 175,
     "streetlight": 42,
@@ -66,51 +102,54 @@
     "curb_ramps_missing_flagged": 5,
     "ladot_traffic_signals": 22,
     "ladot_stop_yield_signs": 40,
-    "total_real_assets": 1164
+    "total_real_assets": 1244
   },
   "full_corridor_overhaul_qa": {
-    "normalized_asset_count": 1159,
+    "normalized_asset_count": 1239,
     "back_of_sidewalk_corners_closed": 16,
     "driveways_rebuilt_90deg": 59,
     "curb_ramps_snapped_to_curb": 101,
     "curb_returns_fitted": 79,
     "actions": {
       "back_of_sidewalk_corner_closed": 16,
-      "broken_pattern_regularized": 101,
+      "broken_pattern_regularized": 111,
       "circular_arc_return_fitted": 79,
       "cleared_from_driveway_apron": 3,
-      "continental_bars_regularized": 62,
-      "crosswalk_aligned_to_curb_ramps": 31,
-      "crosswalk_clipped_between_curbs": 28,
+      "continental_bars_regularized": 73,
+      "crosswalk_aligned_to_curb_ramps": 38,
+      "crosswalk_clipped_between_curbs": 35,
+      "crosswalk_nudged_from_sidewalk_into_roadway": 1,
       "curb_ramp_s442_proportional_scale": 101,
       "curb_ramp_snapped_to_curb_line": 101,
-      "double_yellow_paired": 44,
+      "double_yellow_paired": 73,
       "driveway_rebuilt_90deg_curb_to_sidewalk": 59,
-      "dycl_terminated_cleanly_no_gap": 36,
-      "inspector_flag_missing_ramp_one_end": 16,
+      "dycl_terminated_cleanly_no_gap": 45,
+      "faded_solid_bridged": 2,
+      "flagged_stop_sign_at_signal": 8,
+      "inspector_flag_missing_ramp_one_end": 20,
       "inspector_flag_missing_ramps_both_ends": 16,
       "ladot_curb_ramp_symbol": 101,
       "ladot_driveway_symbol": 59,
       "oriented_cabinet_footprint_fitted": 1,
-      "polyline_simplified": 298,
+      "polyline_simplified": 308,
       "sidewalk_continuity_stitched": 54,
       "sidewalk_state_present": 175,
       "snapped_from_roadway_to_parkway": 73,
       "snapped_to_official_marking_block": 8,
       "standardized_representation": 161,
-      "stop_bar_closed_no_gap": 14,
-      "stop_bar_continuous": 26,
-      "terminated_at_stop_bar": 66,
+      "stop_bar_closed_no_gap": 23,
+      "stop_bar_continuous": 46,
+      "terminated_at_stop_bar": 57,
       "transverse_bars_regularized": 1,
       "trimmed_at_curb_line": 1,
-      "trimmed_at_perpendicular_line": 40,
+      "trimmed_at_perpendicular_line": 64,
       "trimmed_before_curb_no_crossing": 5,
       "validated_mutcd_catalog_sign": 80
     }
   },
   "inspector_audit": {
     "passed": true,
-    "invariants_total": 22,
+    "invariants_total": 28,
     "violations_total": 0,
     "violations": {
       "back_of_sw_crossing_curb": 0,
@@ -134,32 +173,512 @@
       "roadside_furniture_in_roadway": 0,
       "roadside_furniture_in_driveways": 0,
       "signal_equipment_orphaned_midblock": 0,
-      "pavement_symbols_off_road_or_stacked": 0
+      "pavement_symbols_off_road_or_stacked": 0,
+      "signal_stop_sign_conflict": 0,
+      "twsc_major_approach_false_stop_bar": 0,
+      "oneway_dycl_conflict": 0,
+      "impossible_travel_lane_width": 0,
+      "lane_count_exceeds_curb_envelope": 0,
+      "control_classification_completeness": 0
     },
     "inspector_findings": {
-      "crosswalks_total": 63,
-      "crosswalks_ada_both_ramps": 31,
-      "crosswalks_missing_one_ramp": 16,
+      "crosswalks_total": 74,
+      "crosswalks_ada_both_ramps": 38,
+      "crosswalks_missing_one_ramp": 20,
       "crosswalks_missing_both_ramps": 16,
-      "crosswalks_flagged_ada_deficiency": 32,
-      "ramps_linked_to_crosswalk": 53,
-      "ramps_unlinked_midblock_or_corner": 48,
+      "crosswalks_flagged_ada_deficiency": 36,
+      "ramps_linked_to_crosswalk": 69,
+      "ramps_unlinked_midblock_or_corner": 32,
       "pavement_symbols_total": 8,
       "signal_cabinets_total": 1,
       "pedestrian_signals_total": 20,
       "signal_heads_total": 82,
       "roadside_assets_snapped_to_parkway": 73,
-      "curb_ramps_cleared_from_driveways": 0
+      "curb_ramps_cleared_from_driveways": 0,
+      "intersections_classified": 35,
+      "control_types_summary": {
+        "two_way_stop": 11,
+        "signalized": 23,
+        "pedestrian_signal": 1
+      },
+      "mean_prior_vs_image_agreement": 0.78
     }
   },
   "intersections": [
+    {
+      "id": "ctrl-wes-11",
+      "name": "WESTWOOD BLVD / CHARNOCK ROAD",
+      "lon": -118.412718,
+      "lat": 34.020923,
+      "e_ft": 6436603.0,
+      "n_ft": 1830253.5,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.78,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 237.0,
+          "street_name": "Charnock Rd",
+          "street_class": "Minor",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 36.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 35.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 56.5,
+          "street_name": "Charnock Rd",
+          "street_class": "Minor",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 40.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.4,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 48.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.75,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-10",
+      "name": "WESTWOOD BLVD / MALCOLM AVE",
+      "lon": -118.419082,
+      "lat": 34.029934,
+      "e_ft": 6434688.0,
+      "n_ft": 1833540.5,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Malcolm Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 34.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.78,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 264.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 56.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 56.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "S",
+          "leg_hdg_deg": 168.0,
+          "street_name": "Malcolm Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 34.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 83.5,
+          "street_name": "National Pl",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 56.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 57.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-9",
+      "name": "WESTWOOD BLVD / GLENDON AVE",
+      "lon": -118.420446,
+      "lat": 34.030165,
+      "e_ft": 6434275.0,
+      "n_ft": 1833626.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 218.5,
+          "street_name": "Glendon Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 39.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 10.0,
+          "allocated_width_ft": 40.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 308.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 57.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 10.0,
+          "allocated_width_ft": 58.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 121.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 56.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "S",
+          "leg_hdg_deg": 187.0,
+          "street_name": "Glendon Ave",
+          "street_class": "Minor",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 44.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 44.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.75,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        }
+      ]
+    },
     {
       "id": "3896",
       "name": "NATIONAL BL / WESTWOOD BL",
       "lon": -118.420966,
       "lat": 34.030603,
       "e_ft": 6434118.5,
-      "n_ft": 1833786.5
+      "n_ft": 1833786.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 1.6,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 55.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.82,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 57.0,
+          "street_name": "National Blvd",
+          "street_class": "Secondary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 56.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 56.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 236.5,
+          "street_name": "National Blvd",
+          "street_class": "Secondary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 56.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 9.5,
+          "allocated_width_ft": 55.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.89,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 143.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 57.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.0,
+          "allocated_width_ft": 57.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "4484",
@@ -167,7 +686,432 @@
       "lon": -118.423165,
       "lat": 34.033403,
       "e_ft": 6433456.5,
-      "n_ft": 1834808.0
+      "n_ft": 1834808.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 0.95,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 55.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.82,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 9.5,
+          "allocated_width_ft": 55.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.89,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 203.5,
+          "street_name": "Coventry Pl",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 35.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.63,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 23.5,
+          "street_name": "Coventry Pl",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 34.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.63,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-8",
+      "name": "WESTWOOD BLVD / BROOKHAVEN AVE",
+      "lon": -118.42445,
+      "lat": 34.035047,
+      "e_ft": 6433069.5,
+      "n_ft": 1835408.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 237.0,
+          "street_name": "Brookhaven Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 29.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 29.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 55.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-7",
+      "name": "WESTWOOD BLVD / RICHLAND AVE",
+      "lon": -118.425084,
+      "lat": 34.03585,
+      "e_ft": 6432878.5,
+      "n_ft": 1835701.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 57.5,
+          "street_name": "Richland Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 56.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.68,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-6",
+      "name": "WESTWOOD BLVD / EXPOSITION BLVD",
+      "lon": -118.425541,
+      "lat": 34.036432,
+      "e_ft": 6432741.0,
+      "n_ft": 1835913.5,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.702,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 1.32,
+        "aerial_cv_weighted_score": 0.23,
+        "type_scores": {
+          "signalized": 0.72,
+          "pedestrian_signal": 0.72,
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 80.5,
+          "street_name": "Exposition Blvd",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 32.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.78,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 260.5,
+          "street_name": "Exposition Blvd",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 33.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 33.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 52.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.0,
+          "allocated_width_ft": 52.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "3087",
@@ -175,7 +1119,529 @@
       "lon": -118.425853,
       "lat": 34.036822,
       "e_ft": 6432647.0,
-      "n_ft": 1836055.5
+      "n_ft": 1836055.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.802,
+      "source_scores": {
+        "gis_weighted_score": 2.48,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.23,
+        "type_scores": {
+          "signalized": 1.6,
+          "pedestrian_signal": 0.29,
+          "two_way_stop": 0.88
+        }
+      },
+      "discrepancies": [
+        "STOP_SIGN_NEAR_SIGNALIZED_INTERSECTION"
+      ],
+      "lane_configurations": [
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 260.5,
+          "street_name": "Exposition Blvd",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 33.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 33.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.72,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 146.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 52.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 52.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 80.0,
+          "street_name": "Exposition Blvd",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 35.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 32.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.63,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-13",
+      "name": "WESTWOOD BLVD / ASHBY AVE",
+      "lon": -118.426124,
+      "lat": 34.037174,
+      "e_ft": 6432565.5,
+      "n_ft": 1836184.0,
+      "control_type": "pedestrian_signal",
+      "control_label": "Pedestrian Signal (HAWK / Midblock)",
+      "standard_ref": "CA MUTCD Chapter 4F / Fig 4F-3 (Pedestrian Hybrid Beacon / Midblock Signal)",
+      "fused_confidence": 0.753,
+      "source_scores": {
+        "gis_weighted_score": 0.65,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "pedestrian_signal": 0.72
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "ped_signal",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "ped_signal",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (Transit)",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 48.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.37,
+          "field_notes": [
+            "expected_crosswalk_not_visible_in_aerial",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 56.5,
+          "street_name": "Ashby Ave",
+          "street_class": "Minor",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 32.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-5",
+      "name": "WESTWOOD BLVD / ESTHER AVE",
+      "lon": -118.426656,
+      "lat": 34.037851,
+      "e_ft": 6432405.5,
+      "n_ft": 1836431.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 55.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 57.5,
+          "street_name": "Esther Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-4",
+      "name": "WESTWOOD BLVD / CUSHDON AVE",
+      "lon": -118.427188,
+      "lat": 34.03853,
+      "e_ft": 6432245.5,
+      "n_ft": 1836679.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 147.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 55.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 326.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 58.5,
+          "street_name": "Cushdon Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 30.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-3",
+      "name": "WESTWOOD BLVD / AYRES AVE",
+      "lon": -118.427773,
+      "lat": 34.039243,
+      "e_ft": 6432069.5,
+      "n_ft": 1836939.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.719,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.23,
+        "type_scores": {
+          "signalized": 0.65,
+          "pedestrian_signal": 0.72,
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 326.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 79.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Transit)",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.38,
+          "field_notes": [
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 146.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 55.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 55.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 237.5,
+          "street_name": "Ayres Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 35.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 57.5,
+          "street_name": "Ayres Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 28.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "3162",
@@ -183,7 +1649,71 @@
       "lon": -118.42817,
       "lat": 34.039752,
       "e_ft": 6431950.0,
-      "n_ft": 1837125.0
+      "n_ft": 1837125.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 0.95,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.23,
+        "type_scores": {
+          "signalized": 0.95
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 146.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 78.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 67.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.43,
+          "field_notes": [
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 326.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 79.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.0,
+          "allocated_width_ft": 78.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.68,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        }
+      ]
     },
     {
       "id": "4546",
@@ -191,7 +1721,121 @@
       "lon": -118.428503,
       "lat": 34.04012,
       "e_ft": 6431849.5,
-      "n_ft": 1837259.5
+      "n_ft": 1837259.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.34,
+        "type_scores": {
+          "signalized": 1.67,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 65.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 66.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.55,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_crosswalk_not_visible_in_aerial"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 240.5,
+          "street_name": "W Pico Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 89.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 87.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 146.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 79.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+LT+3",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 80.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.63,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 60.5,
+          "street_name": "W Pico Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 79.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 80.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "5381",
@@ -199,7 +1843,120 @@
       "lon": -118.430466,
       "lat": 34.042401,
       "e_ft": 6431258.5,
-      "n_ft": 1838092.0
+      "n_ft": 1838092.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.546,
+      "source_scores": {
+        "gis_weighted_score": 2.48,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.34,
+        "type_scores": {
+          "signalized": 0.95,
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [
+        "STOP_SIGN_NEAR_SIGNALIZED_INTERSECTION"
+      ],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 59.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 60.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.65,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 61.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (Parking)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 60.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.77,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 54.5,
+          "street_name": "Tennessee Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.45,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_crosswalk_not_visible_in_aerial"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "Tennessee Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "4763",
@@ -207,7 +1964,117 @@
       "lon": -118.431748,
       "lat": 34.043885,
       "e_ft": 6430872.5,
-      "n_ft": 1838633.5
+      "n_ft": 1838633.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 68.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 69.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 69.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 69.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 54.5,
+          "street_name": "W Olympic Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 86.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 87.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "W Olympic Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 86.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 8,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 87.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": []
+        }
+      ]
     },
     {
       "id": "5329",
@@ -215,7 +2082,120 @@
       "lon": -118.432934,
       "lat": 34.045254,
       "e_ft": 6430515.0,
-      "n_ft": 1839133.5
+      "n_ft": 1839133.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.546,
+      "source_scores": {
+        "gis_weighted_score": 2.48,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.34,
+        "type_scores": {
+          "signalized": 0.95,
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [
+        "STOP_SIGN_NEAR_SIGNALIZED_INTERSECTION"
+      ],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 60.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 60.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.74,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "Mississippi Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 30.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 145.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 62.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 62.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.82,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 55.0,
+          "street_name": "Mississippi Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 29.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 30.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.63,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_crosswalk_not_visible_in_aerial"
+          ]
+        }
+      ]
     },
     {
       "id": "3310",
@@ -223,7 +2203,115 @@
       "lon": -118.434162,
       "lat": 34.046686,
       "e_ft": 6430145.5,
-      "n_ft": 1839656.0
+      "n_ft": 1839656.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 1.67,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 62.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 62.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.8,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "La Grange Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 29.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (Bike)",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 29.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 60.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 60.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.8,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 54.5,
+          "street_name": "La Grange Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 29.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 29.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "714",
@@ -231,7 +2319,242 @@
       "lon": -118.435455,
       "lat": 34.048184,
       "e_ft": 6429756.0,
-      "n_ft": 1840203.0
+      "n_ft": 1840203.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 0.95,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 60.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 60.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "Missouri Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 10.0,
+          "allocated_width_ft": 30.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.77,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 63.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 62.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.65,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 54.5,
+          "street_name": "Missouri Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 30.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 29.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-12",
+      "name": "WESTWOOD BLVD Control #12",
+      "lon": -118.436642,
+      "lat": 34.049569,
+      "e_ft": 6429399.0,
+      "n_ft": 1840708.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.642,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.11,
+        "type_scores": {
+          "signalized": 1.37,
+          "pedestrian_signal": 0.72,
+          "two_way_stop": 0.88
+        }
+      },
+      "discrepancies": [
+        "SIGNAL_IN_OSM_AND_CV_NOT_IN_LADOT_GIS"
+      ],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 61.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2 (Bike)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 60.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 71.5,
+          "street_name": "Santa Monica Blvd",
+          "street_class": "Highway",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 60.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (Bike)",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 2,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.45,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.0,
+          "street_name": "Santa Monica Blvd",
+          "street_class": "Highway",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 31.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (Bike)",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 2,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.45,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 48.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 48.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.45,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        }
+      ]
     },
     {
       "id": "1841",
@@ -239,7 +2562,121 @@
       "lon": -118.437032,
       "lat": 34.049846,
       "e_ft": 6429281.0,
-      "n_ft": 1840810.0
+      "n_ft": 1840810.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 1.32,
+        "aerial_cv_weighted_score": 0.11,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 81.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Bike)",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 82.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.77,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.0,
+          "street_name": "Santa Monica Blvd",
+          "street_class": "Highway",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 33.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (Bike, Transit)",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 2,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.78,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 36.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.45,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 71.5,
+          "street_name": "Santa Monica Blvd",
+          "street_class": "Highway",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 45.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (Bike)",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 2,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.5,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        }
+      ]
     },
     {
       "id": "57",
@@ -247,7 +2684,212 @@
       "lon": -118.438759,
       "lat": 34.051855,
       "e_ft": 6428761.0,
-      "n_ft": 1841543.5
+      "n_ft": 1841543.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Parking)",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 80.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 80.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 248.5,
+          "street_name": "Massachusetts Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 34.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.0,
+          "allocated_width_ft": 34.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 68.0,
+          "street_name": "Massachusetts Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 35.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (1-Side Parking)",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-2",
+      "name": "WESTWOOD BLVD / HOLMAN AVE",
+      "lon": -118.439625,
+      "lat": 34.052866,
+      "e_ft": 6428500.0,
+      "n_ft": 1841912.0,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2 (Parking)",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 80.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.7,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 81.5,
+          "street_name": "Holman Ave",
+          "street_class": "Minor",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 34.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (1-Side Parking)",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 32.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.78,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 79.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "187",
@@ -255,7 +2897,119 @@
       "lon": -118.440691,
       "lat": 34.054091,
       "e_ft": 6428179.5,
-      "n_ft": 1842359.5
+      "n_ft": 1842359.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 325.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (1-Side Parking)",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 79.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "Ohio Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 44.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 11.0,
+          "allocated_width_ft": 44.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 144.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 79.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.77,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NE",
+          "leg_hdg_deg": 54.5,
+          "street_name": "Ohio Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 39.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 10.0,
+          "allocated_width_ft": 40.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "4608",
@@ -263,7 +3017,119 @@
       "lon": -118.441753,
       "lat": 34.055335,
       "e_ft": 6427859.5,
-      "n_ft": 1842813.5
+      "n_ft": 1842813.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 333.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 81.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 145.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Parking, Transit)",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 79.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 2,
+          "prior_vs_image_agreement": 0.82,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "Wilkins Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 34.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 34.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 70.0,
+          "street_name": "Wilkins Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 35.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "4833",
@@ -271,7 +3137,119 @@
       "lon": -118.442273,
       "lat": 34.056193,
       "e_ft": 6427703.5,
-      "n_ft": 1843126.5
+      "n_ft": 1843126.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 153.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (1-Side Parking)",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 10.5,
+          "allocated_width_ft": 79.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.82,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 333.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 80.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.5,
+          "street_name": "Rochester Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 35.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 34.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.77,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 77.5,
+          "street_name": "Rochester Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 34.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "5068",
@@ -279,7 +3257,211 @@
       "lon": -118.442761,
       "lat": 34.057006,
       "e_ft": 6427557.0,
-      "n_ft": 1843423.0
+      "n_ft": 1843423.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 1.67,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 333.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2 (Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 12.0,
+          "allocated_width_ft": 80.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.66,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 34.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1 (1-Side Parking)",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 34.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 153.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+LT+2 (Bike, 1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 80.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.82,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 77.5,
+          "street_name": "Wellworth Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 37.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 32.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 1,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.8,
+          "field_notes": []
+        }
+      ]
+    },
+    {
+      "id": "ctrl-wes-1",
+      "name": "WESTWOOD BLVD / ASHTON AVE",
+      "lon": -118.443251,
+      "lat": 34.057827,
+      "e_ft": 6427410.0,
+      "n_ft": 1843722.5,
+      "control_type": "two_way_stop",
+      "control_label": "Two-Way / Side-Street Stop (TWSC)",
+      "standard_ref": "CA MUTCD Section 2B.05 / 3B.16 (Minor Stop Approaches; Major Free-Flow)",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.53,
+        "street_cv_weighted_score": 0.0,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "two_way_stop": 1.47
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 153.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+LT+3 (1-Side Parking)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 81.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 333.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "free_flow",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 75.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.88,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "stop",
+          "curb_to_curb_ft": 39.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.0,
+          "allocated_width_ft": 39.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.48,
+          "field_notes": []
+        }
+      ]
     },
     {
       "id": "253",
@@ -287,7 +3469,118 @@
       "lon": -118.443974,
       "lat": 34.058757,
       "e_ft": 6427192.5,
-      "n_ft": 1844062.0
+      "n_ft": 1844062.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.11,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 72.5,
+          "street_name": "Wilshire Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 106.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+LT+3 (Transit)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 81.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.69,
+          "field_notes": [
+            "expected_dycl_faded_or_occluded"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 326.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 88.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 8,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 87.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.57,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 103.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Transit)",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 81.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.42,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior",
+            "expected_crosswalk_not_visible_in_aerial"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 153.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 83.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+LT+3 (Transit)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 81.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.66,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "1452",
@@ -295,7 +3588,122 @@
       "lon": -118.444687,
       "lat": 34.059615,
       "e_ft": 6426978.0,
-      "n_ft": 1844375.0
+      "n_ft": 1844375.0,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.923,
+      "source_scores": {
+        "gis_weighted_score": 2.48,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29,
+          "two_way_stop": 0.88
+        }
+      },
+      "discrepancies": [
+        "STOP_SIGN_NEAR_SIGNALIZED_INTERSECTION"
+      ],
+      "lane_configurations": [
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 72.5,
+          "street_name": "Lindbrook Dr",
+          "street_class": "Secondary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 57.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 252.5,
+          "street_name": "Lindbrook Dr",
+          "street_class": "Secondary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 57.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (1-Side Parking)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 11.5,
+          "allocated_width_ft": 57.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "SE",
+          "leg_hdg_deg": 146.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 88.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 7,
+          "fused_lanes": 7,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 87.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 327.0,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 81.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (1-Side Parking)",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 67.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.94,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        }
+      ]
     },
     {
       "id": "1446",
@@ -303,7 +3711,145 @@
       "lon": -118.44547,
       "lat": 34.060792,
       "e_ft": 6426742.5,
-      "n_ft": 1844804.5
+      "n_ft": 1844804.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.36,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "SW",
+          "leg_hdg_deg": 234.5,
+          "street_name": "Kinross Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2 (Transit)",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.89,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "NW",
+          "leg_hdg_deg": 324.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 28.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "1+1",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 2,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 27.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "N",
+          "leg_hdg_deg": 1.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 67.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.77,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 91.0,
+          "street_name": "Kinross Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 56.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.7,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_crosswalk_not_visible_in_aerial"
+          ]
+        },
+        {
+          "leg_dir": "S",
+          "leg_hdg_deg": 176.5,
+          "street_name": "Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 75.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (1-Side Parking, Transit)",
+          "aerial_observed_lanes": 6,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 75.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.56,
+          "field_notes": [
+            "aerial_confirms_lane_prior",
+            "expected_dycl_faded_or_occluded"
+          ]
+        }
+      ]
     },
     {
       "id": "2537",
@@ -311,7 +3857,21 @@
       "lon": -118.445385,
       "lat": 34.061526,
       "e_ft": 6426769.5,
-      "n_ft": 1845071.5
+      "n_ft": 1845071.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.0,
+        "type_scores": {
+          "signalized": 2.32
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": []
     },
     {
       "id": "340",
@@ -319,7 +3879,117 @@
       "lon": -118.445438,
       "lat": 34.062575,
       "e_ft": 6426755.0,
-      "n_ft": 1845453.5
+      "n_ft": 1845453.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 271.0,
+          "street_name": "Weyburn Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": false,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "N",
+          "leg_hdg_deg": 1.0,
+          "street_name": "S Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 82.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Transit)",
+          "aerial_observed_lanes": 3,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.69,
+          "field_notes": []
+        },
+        {
+          "leg_dir": "S",
+          "leg_hdg_deg": 181.0,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 80.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3 (Transit)",
+          "aerial_observed_lanes": 0,
+          "fused_lanes": 6,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 81.0,
+          "has_dycl_observed": false,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.57,
+          "field_notes": [
+            "unmarked_or_occluded_using_curb_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 91.0,
+          "street_name": "Weyburn Ave",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 45.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 2,
+          "fused_lanes": 3,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 40.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": false,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.58,
+          "field_notes": [
+            "expected_crosswalk_not_visible_in_aerial"
+          ]
+        }
+      ]
     },
     {
       "id": "126",
@@ -327,9 +3997,119 @@
       "lon": -118.445358,
       "lat": 34.063681,
       "e_ft": 6426781.0,
-      "n_ft": 1845855.5
+      "n_ft": 1845855.5,
+      "control_type": "signalized",
+      "control_label": "Traffic Signal",
+      "standard_ref": "CA MUTCD Part 4 / LADOT S-481 & Plate 9\u201310",
+      "fused_confidence": 0.99,
+      "source_scores": {
+        "gis_weighted_score": 1.6,
+        "street_cv_weighted_score": 0.72,
+        "aerial_cv_weighted_score": 0.45,
+        "type_scores": {
+          "signalized": 2.32,
+          "pedestrian_signal": 0.29
+        }
+      },
+      "discrepancies": [],
+      "lane_configurations": [
+        {
+          "leg_dir": "W",
+          "leg_hdg_deg": 269.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 55.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "2+2",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 4,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 54.0,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 1.0,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "N",
+          "leg_hdg_deg": 2.5,
+          "street_name": "Westwood Plz",
+          "street_class": "Minor",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 82.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 75.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 1,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "E",
+          "leg_hdg_deg": 89.5,
+          "street_name": "",
+          "street_class": "Unknown",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 63.0,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 5,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 12.5,
+          "allocated_width_ft": 62.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.92,
+          "field_notes": [
+            "aerial_confirms_lane_prior"
+          ]
+        },
+        {
+          "leg_dir": "S",
+          "leg_hdg_deg": 181.0,
+          "street_name": "S Westwood Blvd",
+          "street_class": "Primary",
+          "approach_control": "signal",
+          "curb_to_curb_ft": 82.5,
+          "one_way": false,
+          "divided_carriageway": false,
+          "expected_template": "3+3",
+          "aerial_observed_lanes": 4,
+          "fused_lanes": 5,
+          "est_lane_width_ft": 13.5,
+          "allocated_width_ft": 67.5,
+          "has_dycl_observed": true,
+          "has_crosswalk_observed": true,
+          "has_stop_bar_observed": true,
+          "bike_lane_sides": 0,
+          "parking_lane_sides": 0,
+          "prior_vs_image_agreement": 0.85,
+          "field_notes": []
+        }
+      ]
     }
   ],
-  "signalized_intersections_total": 22,
+  "signalized_intersections_total": 35,
   "tiles_processed_z16": 18
 }

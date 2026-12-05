@@ -16,51 +16,89 @@
         6478146.0,
         1854350.5
       ],
-      "data_source": "Mapillary Street-Level Imagery 3D CV + OpenCV Z20 Road-Frame Aerial CV + LA BOE / NavigateLA / LADOT GIS",
+      "data_source": "Weighted Multi-Source Fusion: LA BOE / NavigateLA / LADOT GIS + Mapillary 3D CV + OpenCV Z20 Road-Frame Aerial CV",
       "cad_standard": "LADOT CAD Standards (Feb 2005 Plates 8\u201316) \u00b7 0.5 ft rounding",
+      "source_weights": {
+        "intersection_control": {
+          "ladot_county_signals_gis": 0.95,
+          "ladot_stop_yield_gis": 0.88,
+          "mapillary_3d_signal_cv": 0.72,
+          "osm_control_gis": 0.65,
+          "mapillary_3d_sign_cv": 0.6,
+          "aerial_z20_cv": 0.45
+        },
+        "lane_configuration": {
+          "aerial_z20_roadframe_cv": 0.9,
+          "la_boe_curb_width_geometry": 0.88,
+          "mapillary_3d_arrows_signs_cv": 0.78,
+          "ladot_meters_gis": 0.75,
+          "ladot_walkbike_gis": 0.7,
+          "ladot_tmc_adt_speeds_gis": 0.65,
+          "transit_routes_gis": 0.55,
+          "county_cl_class_gis": 0.5
+        }
+      },
+      "intersection_control_summary": {
+        "controlled_intersections_total": 274,
+        "by_control_type": {
+          "all_way_stop": 3,
+          "pedestrian_signal": 3,
+          "signalized": 151,
+          "two_way_stop": 116,
+          "yield_controlled": 1
+        },
+        "prior_gis_layers_fused": {
+          "ladot_parking_meters": 665,
+          "ladot_walkbike_records": 3,
+          "ladot_adt_counts": 17,
+          "ladot_tmc_turning_counts": 3,
+          "ladot_speed_surveys": 0,
+          "transit_routes": 49
+        }
+      },
       "imagery_cv_summary": {
         "mapillary_streetview_photos_indexed": 92867,
-        "mapillary_3d_cv_features": 8654,
+        "mapillary_3d_cv_features": 8653,
         "mapillary_by_type": {
-          "crosswalk": 450,
+          "crosswalk": 447,
           "fire_hydrant": 491,
           "mutcd_sign": 1204,
           "pavement_marking": 792,
-          "pedestrian_signal_equipment": 575,
+          "pedestrian_signal_equipment": 576,
           "signpost": 21,
           "streetlight": 1844,
-          "traffic_signal_cabinet": 500,
-          "traffic_signal_head": 1286,
-          "utility_pole": 1491
+          "traffic_signal_cabinet": 499,
+          "traffic_signal_head": 1279,
+          "utility_pole": 1500
         },
-        "aerial_z20_intersections_scanned": 129,
-        "aerial_z20_intersections_total": 129,
+        "aerial_z20_intersections_scanned": 274,
+        "aerial_z20_intersections_total": 274,
         "aerial_z20_coverage_pct": 100.0,
-        "aerial_z20_legs_scanned": 483,
-        "aerial_z20_tiles_processed": 3423,
+        "aerial_z20_legs_scanned": 1036,
+        "aerial_z20_tiles_processed": 7250,
         "aerial_cv_by_type": {
-          "crosswalk": 350,
-          "pavement_marking": 1741,
-          "curb_color": 8
+          "crosswalk": 518,
+          "pavement_marking": 2654,
+          "curb_color": 18
         }
       },
       "asset_types_covered": 15,
       "asset_type_counts": {
-        "crosswalk": 355,
+        "crosswalk": 510,
         "curb": 1102,
-        "curb_color": 8,
+        "curb_color": 18,
         "curb_ramp": 509,
         "fire_hydrant": 466,
-        "mutcd_sign": 1262,
-        "pavement_marking": 2312,
-        "pedestrian_signal_equipment": 362,
+        "mutcd_sign": 1252,
+        "pavement_marking": 3180,
+        "pedestrian_signal_equipment": 385,
         "sidewalk": 872,
         "signpost": 17,
-        "streetlight": 1762,
+        "streetlight": 1763,
         "traffic_signal_cabinet": 114,
-        "traffic_signal_head": 918,
+        "traffic_signal_head": 913,
         "traffic_signal_pole": 129,
-        "utility_pole": 1295
+        "utility_pole": 1298
       },
       "full_corridor_counts": {
         "centerline_segments": 387,
@@ -71,54 +109,55 @@
         "curb_ramps_missing_flagged": 84,
         "ladot_traffic_signals": 129,
         "ladot_stop_yield_signs": 251,
-        "total_real_assets": 11567
+        "total_real_assets": 12612
       },
       "full_corridor_overhaul_qa": {
-        "normalized_asset_count": 11483,
+        "normalized_asset_count": 12528,
         "back_of_sidewalk_corners_closed": 167,
         "driveways_rebuilt_90deg": 304,
         "curb_ramps_snapped_to_curb": 509,
         "curb_returns_fitted": 449,
         "actions": {
           "back_of_sidewalk_corner_closed": 167,
-          "broken_pattern_regularized": 447,
+          "broken_pattern_regularized": 591,
           "circular_arc_return_fitted": 449,
-          "cleared_from_driveway_apron": 76,
-          "continental_bars_regularized": 347,
-          "crosswalk_aligned_to_curb_ramps": 164,
-          "crosswalk_clipped_between_curbs": 209,
-          "crosswalk_nudged_from_sidewalk_into_roadway": 4,
+          "cleared_from_driveway_apron": 74,
+          "continental_bars_regularized": 502,
+          "crosswalk_aligned_to_curb_ramps": 208,
+          "crosswalk_clipped_between_curbs": 280,
+          "crosswalk_nudged_from_sidewalk_into_roadway": 2,
           "curb_ramp_s442_proportional_scale": 509,
           "curb_ramp_snapped_to_curb_line": 509,
-          "double_yellow_paired": 223,
+          "double_yellow_paired": 453,
           "driveway_rebuilt_90deg_curb_to_sidewalk": 304,
-          "dycl_terminated_cleanly_no_gap": 134,
-          "faded_solid_bridged": 2,
-          "inspector_flag_missing_ramp_one_end": 86,
-          "inspector_flag_missing_ramps_both_ends": 105,
+          "dycl_terminated_cleanly_no_gap": 207,
+          "faded_solid_bridged": 29,
+          "flagged_stop_sign_at_signal": 2,
+          "inspector_flag_missing_ramp_one_end": 112,
+          "inspector_flag_missing_ramps_both_ends": 190,
           "ladot_curb_ramp_symbol": 509,
           "ladot_driveway_symbol": 304,
           "oriented_cabinet_footprint_fitted": 114,
-          "polyline_simplified": 1742,
+          "polyline_simplified": 2123,
           "sidewalk_continuity_stitched": 374,
           "sidewalk_state_present": 872,
-          "snapped_from_roadway_to_parkway": 1678,
+          "snapped_from_roadway_to_parkway": 1677,
           "snapped_to_official_marking_block": 585,
-          "snapped_to_parent_curb": 8,
-          "standardized_representation": 3605,
-          "stop_bar_closed_no_gap": 49,
-          "stop_bar_continuous": 113,
-          "terminated_at_stop_bar": 338,
+          "snapped_to_parent_curb": 18,
+          "standardized_representation": 3623,
+          "stop_bar_closed_no_gap": 91,
+          "stop_bar_continuous": 226,
+          "terminated_at_stop_bar": 371,
           "transverse_bars_regularized": 8,
-          "trimmed_at_curb_line": 26,
-          "trimmed_at_perpendicular_line": 211,
+          "trimmed_at_curb_line": 37,
+          "trimmed_at_perpendicular_line": 303,
           "trimmed_before_curb_no_crossing": 61,
-          "validated_mutcd_catalog_sign": 1240
+          "validated_mutcd_catalog_sign": 1230
         }
       },
       "inspector_audit": {
         "passed": true,
-        "invariants_total": 22,
+        "invariants_total": 28,
         "violations_total": 0,
         "violations": {
           "back_of_sw_crossing_curb": 0,
@@ -142,25 +181,40 @@
           "roadside_furniture_in_roadway": 0,
           "roadside_furniture_in_driveways": 0,
           "signal_equipment_orphaned_midblock": 0,
-          "pavement_symbols_off_road_or_stacked": 0
+          "pavement_symbols_off_road_or_stacked": 0,
+          "signal_stop_sign_conflict": 0,
+          "twsc_major_approach_false_stop_bar": 0,
+          "oneway_dycl_conflict": 0,
+          "impossible_travel_lane_width": 0,
+          "lane_count_exceeds_curb_envelope": 0,
+          "control_classification_completeness": 0
         },
         "inspector_findings": {
-          "crosswalks_total": 355,
-          "crosswalks_ada_both_ramps": 164,
-          "crosswalks_missing_one_ramp": 86,
-          "crosswalks_missing_both_ramps": 105,
-          "crosswalks_flagged_ada_deficiency": 191,
-          "ramps_linked_to_crosswalk": 269,
-          "ramps_unlinked_midblock_or_corner": 240,
+          "crosswalks_total": 510,
+          "crosswalks_ada_both_ramps": 208,
+          "crosswalks_missing_one_ramp": 112,
+          "crosswalks_missing_both_ramps": 190,
+          "crosswalks_flagged_ada_deficiency": 302,
+          "ramps_linked_to_crosswalk": 362,
+          "ramps_unlinked_midblock_or_corner": 147,
           "pavement_symbols_total": 585,
           "signal_cabinets_total": 114,
-          "pedestrian_signals_total": 362,
-          "signal_heads_total": 918,
-          "roadside_assets_snapped_to_parkway": 1678,
-          "curb_ramps_cleared_from_driveways": 0
+          "pedestrian_signals_total": 385,
+          "signal_heads_total": 913,
+          "roadside_assets_snapped_to_parkway": 1677,
+          "curb_ramps_cleared_from_driveways": 0,
+          "intersections_classified": 274,
+          "control_types_summary": {
+            "signalized": 151,
+            "two_way_stop": 116,
+            "all_way_stop": 3,
+            "yield_controlled": 1,
+            "pedestrian_signal": 3
+          },
+          "mean_prior_vs_image_agreement": 0.69
         }
       },
-      "signalized_intersections_total": 129,
+      "signalized_intersections_total": 274,
       "tiles_processed_z16": 113
     },
     {
@@ -179,8 +233,44 @@
         6429281.0,
         1840810.0
       ],
-      "data_source": "Mapillary Street-Level Imagery 3D CV + OpenCV Z20 Road-Frame Aerial CV + LA BOE / NavigateLA / LADOT GIS",
+      "data_source": "Weighted Multi-Source Fusion: LA BOE / NavigateLA / LADOT GIS + Mapillary 3D CV + OpenCV Z20 Road-Frame Aerial CV",
       "cad_standard": "LADOT CAD Standards (Feb 2005 Plates 8\u201316) \u00b7 0.5 ft rounding",
+      "source_weights": {
+        "intersection_control": {
+          "ladot_county_signals_gis": 0.95,
+          "ladot_stop_yield_gis": 0.88,
+          "mapillary_3d_signal_cv": 0.72,
+          "osm_control_gis": 0.65,
+          "mapillary_3d_sign_cv": 0.6,
+          "aerial_z20_cv": 0.45
+        },
+        "lane_configuration": {
+          "aerial_z20_roadframe_cv": 0.9,
+          "la_boe_curb_width_geometry": 0.88,
+          "mapillary_3d_arrows_signs_cv": 0.78,
+          "ladot_meters_gis": 0.75,
+          "ladot_walkbike_gis": 0.7,
+          "ladot_tmc_adt_speeds_gis": 0.65,
+          "transit_routes_gis": 0.55,
+          "county_cl_class_gis": 0.5
+        }
+      },
+      "intersection_control_summary": {
+        "controlled_intersections_total": 35,
+        "by_control_type": {
+          "pedestrian_signal": 1,
+          "signalized": 23,
+          "two_way_stop": 11
+        },
+        "prior_gis_layers_fused": {
+          "ladot_parking_meters": 261,
+          "ladot_walkbike_records": 2,
+          "ladot_adt_counts": 1,
+          "ladot_tmc_turning_counts": 3,
+          "ladot_speed_surveys": 0,
+          "transit_routes": 34
+        }
+      },
       "imagery_cv_summary": {
         "mapillary_streetview_photos_indexed": 1807,
         "mapillary_3d_cv_features": 331,
@@ -195,25 +285,25 @@
           "traffic_signal_head": 104,
           "utility_pole": 29
         },
-        "aerial_z20_intersections_scanned": 22,
-        "aerial_z20_intersections_total": 22,
+        "aerial_z20_intersections_scanned": 35,
+        "aerial_z20_intersections_total": 35,
         "aerial_z20_coverage_pct": 100.0,
-        "aerial_z20_legs_scanned": 83,
-        "aerial_z20_tiles_processed": 586,
+        "aerial_z20_legs_scanned": 128,
+        "aerial_z20_tiles_processed": 941,
         "aerial_cv_by_type": {
-          "crosswalk": 63,
-          "pavement_marking": 359,
+          "crosswalk": 76,
+          "pavement_marking": 431,
           "curb_color": 0
         }
       },
       "asset_types_covered": 13,
       "asset_type_counts": {
-        "crosswalk": 63,
+        "crosswalk": 74,
         "curb": 169,
         "curb_ramp": 101,
         "fire_hydrant": 13,
         "mutcd_sign": 81,
-        "pavement_marking": 367,
+        "pavement_marking": 436,
         "pedestrian_signal_equipment": 20,
         "sidewalk": 175,
         "streetlight": 42,
@@ -231,51 +321,54 @@
         "curb_ramps_missing_flagged": 5,
         "ladot_traffic_signals": 22,
         "ladot_stop_yield_signs": 40,
-        "total_real_assets": 1164
+        "total_real_assets": 1244
       },
       "full_corridor_overhaul_qa": {
-        "normalized_asset_count": 1159,
+        "normalized_asset_count": 1239,
         "back_of_sidewalk_corners_closed": 16,
         "driveways_rebuilt_90deg": 59,
         "curb_ramps_snapped_to_curb": 101,
         "curb_returns_fitted": 79,
         "actions": {
           "back_of_sidewalk_corner_closed": 16,
-          "broken_pattern_regularized": 101,
+          "broken_pattern_regularized": 111,
           "circular_arc_return_fitted": 79,
           "cleared_from_driveway_apron": 3,
-          "continental_bars_regularized": 62,
-          "crosswalk_aligned_to_curb_ramps": 31,
-          "crosswalk_clipped_between_curbs": 28,
+          "continental_bars_regularized": 73,
+          "crosswalk_aligned_to_curb_ramps": 38,
+          "crosswalk_clipped_between_curbs": 35,
+          "crosswalk_nudged_from_sidewalk_into_roadway": 1,
           "curb_ramp_s442_proportional_scale": 101,
           "curb_ramp_snapped_to_curb_line": 101,
-          "double_yellow_paired": 44,
+          "double_yellow_paired": 73,
           "driveway_rebuilt_90deg_curb_to_sidewalk": 59,
-          "dycl_terminated_cleanly_no_gap": 36,
-          "inspector_flag_missing_ramp_one_end": 16,
+          "dycl_terminated_cleanly_no_gap": 45,
+          "faded_solid_bridged": 2,
+          "flagged_stop_sign_at_signal": 8,
+          "inspector_flag_missing_ramp_one_end": 20,
           "inspector_flag_missing_ramps_both_ends": 16,
           "ladot_curb_ramp_symbol": 101,
           "ladot_driveway_symbol": 59,
           "oriented_cabinet_footprint_fitted": 1,
-          "polyline_simplified": 298,
+          "polyline_simplified": 308,
           "sidewalk_continuity_stitched": 54,
           "sidewalk_state_present": 175,
           "snapped_from_roadway_to_parkway": 73,
           "snapped_to_official_marking_block": 8,
           "standardized_representation": 161,
-          "stop_bar_closed_no_gap": 14,
-          "stop_bar_continuous": 26,
-          "terminated_at_stop_bar": 66,
+          "stop_bar_closed_no_gap": 23,
+          "stop_bar_continuous": 46,
+          "terminated_at_stop_bar": 57,
           "transverse_bars_regularized": 1,
           "trimmed_at_curb_line": 1,
-          "trimmed_at_perpendicular_line": 40,
+          "trimmed_at_perpendicular_line": 64,
           "trimmed_before_curb_no_crossing": 5,
           "validated_mutcd_catalog_sign": 80
         }
       },
       "inspector_audit": {
         "passed": true,
-        "invariants_total": 22,
+        "invariants_total": 28,
         "violations_total": 0,
         "violations": {
           "back_of_sw_crossing_curb": 0,
@@ -299,25 +392,38 @@
           "roadside_furniture_in_roadway": 0,
           "roadside_furniture_in_driveways": 0,
           "signal_equipment_orphaned_midblock": 0,
-          "pavement_symbols_off_road_or_stacked": 0
+          "pavement_symbols_off_road_or_stacked": 0,
+          "signal_stop_sign_conflict": 0,
+          "twsc_major_approach_false_stop_bar": 0,
+          "oneway_dycl_conflict": 0,
+          "impossible_travel_lane_width": 0,
+          "lane_count_exceeds_curb_envelope": 0,
+          "control_classification_completeness": 0
         },
         "inspector_findings": {
-          "crosswalks_total": 63,
-          "crosswalks_ada_both_ramps": 31,
-          "crosswalks_missing_one_ramp": 16,
+          "crosswalks_total": 74,
+          "crosswalks_ada_both_ramps": 38,
+          "crosswalks_missing_one_ramp": 20,
           "crosswalks_missing_both_ramps": 16,
-          "crosswalks_flagged_ada_deficiency": 32,
-          "ramps_linked_to_crosswalk": 53,
-          "ramps_unlinked_midblock_or_corner": 48,
+          "crosswalks_flagged_ada_deficiency": 36,
+          "ramps_linked_to_crosswalk": 69,
+          "ramps_unlinked_midblock_or_corner": 32,
           "pavement_symbols_total": 8,
           "signal_cabinets_total": 1,
           "pedestrian_signals_total": 20,
           "signal_heads_total": 82,
           "roadside_assets_snapped_to_parkway": 73,
-          "curb_ramps_cleared_from_driveways": 0
+          "curb_ramps_cleared_from_driveways": 0,
+          "intersections_classified": 35,
+          "control_types_summary": {
+            "two_way_stop": 11,
+            "signalized": 23,
+            "pedestrian_signal": 1
+          },
+          "mean_prior_vs_image_agreement": 0.78
         }
       },
-      "signalized_intersections_total": 22,
+      "signalized_intersections_total": 35,
       "tiles_processed_z16": 18
     },
     {
@@ -336,11 +442,46 @@
         6497863.5,
         1839942.0
       ],
-      "data_source": "Mapillary Street-Level Imagery 3D CV + OpenCV Z20 Road-Frame Aerial CV + LA BOE / NavigateLA / LADOT GIS",
+      "data_source": "Weighted Multi-Source Fusion: LA BOE / NavigateLA / LADOT GIS + Mapillary 3D CV + OpenCV Z20 Road-Frame Aerial CV",
       "cad_standard": "LADOT CAD Standards (Feb 2005 Plates 8\u201316) \u00b7 0.5 ft rounding",
+      "source_weights": {
+        "intersection_control": {
+          "ladot_county_signals_gis": 0.95,
+          "ladot_stop_yield_gis": 0.88,
+          "mapillary_3d_signal_cv": 0.72,
+          "osm_control_gis": 0.65,
+          "mapillary_3d_sign_cv": 0.6,
+          "aerial_z20_cv": 0.45
+        },
+        "lane_configuration": {
+          "aerial_z20_roadframe_cv": 0.9,
+          "la_boe_curb_width_geometry": 0.88,
+          "mapillary_3d_arrows_signs_cv": 0.78,
+          "ladot_meters_gis": 0.75,
+          "ladot_walkbike_gis": 0.7,
+          "ladot_tmc_adt_speeds_gis": 0.65,
+          "transit_routes_gis": 0.55,
+          "county_cl_class_gis": 0.5
+        }
+      },
+      "intersection_control_summary": {
+        "controlled_intersections_total": 55,
+        "by_control_type": {
+          "signalized": 39,
+          "two_way_stop": 16
+        },
+        "prior_gis_layers_fused": {
+          "ladot_parking_meters": 146,
+          "ladot_walkbike_records": 2,
+          "ladot_adt_counts": 3,
+          "ladot_tmc_turning_counts": 2,
+          "ladot_speed_surveys": 0,
+          "transit_routes": 61
+        }
+      },
       "imagery_cv_summary": {
-        "mapillary_streetview_photos_indexed": 8769,
-        "mapillary_3d_cv_features": 1735,
+        "mapillary_streetview_photos_indexed": 7569,
+        "mapillary_3d_cv_features": 1732,
         "mapillary_by_type": {
           "crosswalk": 89,
           "fire_hydrant": 63,
@@ -350,34 +491,34 @@
           "signpost": 6,
           "streetlight": 347,
           "traffic_signal_cabinet": 59,
-          "traffic_signal_head": 334,
-          "utility_pole": 446
+          "traffic_signal_head": 332,
+          "utility_pole": 445
         },
-        "aerial_z20_intersections_scanned": 39,
-        "aerial_z20_intersections_total": 39,
+        "aerial_z20_intersections_scanned": 55,
+        "aerial_z20_intersections_total": 55,
         "aerial_z20_coverage_pct": 100.0,
-        "aerial_z20_legs_scanned": 146,
-        "aerial_z20_tiles_processed": 1010,
+        "aerial_z20_legs_scanned": 202,
+        "aerial_z20_tiles_processed": 1442,
         "aerial_cv_by_type": {
-          "crosswalk": 118,
-          "pavement_marking": 522,
+          "crosswalk": 125,
+          "pavement_marking": 565,
           "curb_color": 0
         }
       },
       "asset_types_covered": 14,
       "asset_type_counts": {
-        "crosswalk": 120,
+        "crosswalk": 128,
         "curb": 193,
         "curb_ramp": 154,
         "fire_hydrant": 59,
-        "mutcd_sign": 250,
-        "pavement_marking": 545,
+        "mutcd_sign": 249,
+        "pavement_marking": 587,
         "pedestrian_signal_equipment": 76,
         "sidewalk": 184,
         "signpost": 6,
-        "streetlight": 319,
+        "streetlight": 318,
         "traffic_signal_cabinet": 29,
-        "traffic_signal_head": 268,
+        "traffic_signal_head": 266,
         "traffic_signal_pole": 39,
         "utility_pole": 404
       },
@@ -390,54 +531,55 @@
         "curb_ramps_missing_flagged": 6,
         "ladot_traffic_signals": 39,
         "ladot_stop_yield_signs": 44,
-        "total_real_assets": 2652
+        "total_real_assets": 2698
       },
       "full_corridor_overhaul_qa": {
-        "normalized_asset_count": 2646,
+        "normalized_asset_count": 2692,
         "back_of_sidewalk_corners_closed": 38,
         "driveways_rebuilt_90deg": 48,
         "curb_ramps_snapped_to_curb": 154,
         "curb_returns_fitted": 105,
         "actions": {
           "back_of_sidewalk_corner_closed": 38,
-          "broken_pattern_regularized": 115,
+          "broken_pattern_regularized": 112,
           "circular_arc_return_fitted": 105,
           "cleared_from_driveway_apron": 16,
-          "continental_bars_regularized": 112,
-          "crosswalk_aligned_to_curb_ramps": 52,
-          "crosswalk_clipped_between_curbs": 52,
-          "crosswalk_nudged_from_sidewalk_into_roadway": 1,
+          "continental_bars_regularized": 118,
+          "crosswalk_aligned_to_curb_ramps": 54,
+          "crosswalk_clipped_between_curbs": 54,
+          "crosswalk_nudged_from_sidewalk_into_roadway": 2,
           "curb_ramp_cleared_from_driveway": 1,
           "curb_ramp_s442_proportional_scale": 154,
           "curb_ramp_snapped_to_curb_line": 154,
-          "double_yellow_paired": 65,
+          "double_yellow_paired": 98,
           "driveway_rebuilt_90deg_curb_to_sidewalk": 48,
-          "dycl_terminated_cleanly_no_gap": 47,
-          "faded_solid_bridged": 2,
-          "inspector_flag_missing_ramp_one_end": 28,
-          "inspector_flag_missing_ramps_both_ends": 40,
+          "dycl_terminated_cleanly_no_gap": 51,
+          "faded_solid_bridged": 3,
+          "flagged_stop_sign_at_signal": 8,
+          "inspector_flag_missing_ramp_one_end": 32,
+          "inspector_flag_missing_ramps_both_ends": 42,
           "ladot_curb_ramp_symbol": 154,
           "ladot_driveway_symbol": 48,
           "oriented_cabinet_footprint_fitted": 29,
-          "polyline_simplified": 424,
+          "polyline_simplified": 415,
           "sidewalk_continuity_stitched": 92,
           "sidewalk_state_present": 184,
           "snapped_from_roadway_to_parkway": 468,
           "snapped_to_official_marking_block": 25,
-          "standardized_representation": 799,
-          "stop_bar_closed_no_gap": 24,
-          "stop_bar_continuous": 61,
-          "terminated_at_stop_bar": 110,
-          "transverse_bars_regularized": 8,
-          "trimmed_at_curb_line": 1,
-          "trimmed_at_perpendicular_line": 93,
+          "standardized_representation": 796,
+          "stop_bar_closed_no_gap": 32,
+          "stop_bar_continuous": 82,
+          "terminated_at_stop_bar": 99,
+          "transverse_bars_regularized": 10,
+          "trimmed_at_curb_line": 2,
+          "trimmed_at_perpendicular_line": 102,
           "trimmed_before_curb_no_crossing": 6,
-          "validated_mutcd_catalog_sign": 249
+          "validated_mutcd_catalog_sign": 248
         }
       },
       "inspector_audit": {
         "passed": true,
-        "invariants_total": 22,
+        "invariants_total": 28,
         "violations_total": 0,
         "violations": {
           "back_of_sw_crossing_curb": 0,
@@ -461,25 +603,37 @@
           "roadside_furniture_in_roadway": 0,
           "roadside_furniture_in_driveways": 0,
           "signal_equipment_orphaned_midblock": 0,
-          "pavement_symbols_off_road_or_stacked": 0
+          "pavement_symbols_off_road_or_stacked": 0,
+          "signal_stop_sign_conflict": 0,
+          "twsc_major_approach_false_stop_bar": 0,
+          "oneway_dycl_conflict": 0,
+          "impossible_travel_lane_width": 0,
+          "lane_count_exceeds_curb_envelope": 0,
+          "control_classification_completeness": 0
         },
         "inspector_findings": {
-          "crosswalks_total": 120,
-          "crosswalks_ada_both_ramps": 52,
-          "crosswalks_missing_one_ramp": 28,
-          "crosswalks_missing_both_ramps": 40,
-          "crosswalks_flagged_ada_deficiency": 68,
-          "ramps_linked_to_crosswalk": 85,
-          "ramps_unlinked_midblock_or_corner": 69,
+          "crosswalks_total": 128,
+          "crosswalks_ada_both_ramps": 54,
+          "crosswalks_missing_one_ramp": 32,
+          "crosswalks_missing_both_ramps": 42,
+          "crosswalks_flagged_ada_deficiency": 74,
+          "ramps_linked_to_crosswalk": 91,
+          "ramps_unlinked_midblock_or_corner": 63,
           "pavement_symbols_total": 25,
           "signal_cabinets_total": 29,
           "pedestrian_signals_total": 76,
-          "signal_heads_total": 268,
+          "signal_heads_total": 266,
           "roadside_assets_snapped_to_parkway": 468,
-          "curb_ramps_cleared_from_driveways": 1
+          "curb_ramps_cleared_from_driveways": 1,
+          "intersections_classified": 55,
+          "control_types_summary": {
+            "signalized": 39,
+            "two_way_stop": 16
+          },
+          "mean_prior_vs_image_agreement": 0.74
         }
       },
-      "signalized_intersections_total": 39,
+      "signalized_intersections_total": 55,
       "tiles_processed_z16": 22
     }
   ],

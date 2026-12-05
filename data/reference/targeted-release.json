@@ -2,7 +2,7 @@
   "version": 1,
   "repository": "StreetDesignStudio/streetdesignstudio.github.io",
   "baseline_commit": "2893ada678151e25e1389cc99a73a96c66d3d5e3",
-  "purpose": "Curb-Bounded Road-Frame (s, n) OpenCV Z20 Aerial Image Reader v2 across 100% of all 190 signalized intersections & 712 main+cross-street legs (skew-aware white & school-yellow continental/transverse crosswalks, skew-aware stop bars, DYCL, vehicle-suppressed solid/broken lane lines) + zero-violation 22-invariant LADOT/LA BOE Inspector CAD audit across 100% of Sunset Blvd, Westwood Blvd, Cesar Chavez Ave, and 1st & Spring + reproducible playbook/skill + refined homepage.",
+  "purpose": "Weighted Multi-Source Intersection Control (7 canonical types) & Lane Configuration Topology Fusion (LA GIS + Mapillary 3D CV + LA BOE curb geometry + OpenCV Z20 Road-Frame aerial CV) across 100% of all 364 controlled intersections & 1,366 legs on Sunset Blvd, Westwood Blvd, and Cesar Chavez Ave + zero-violation 28-invariant LADOT/LA BOE Inspector CAD audit across all 4 datasets + live Control & Lane Config UI card + reproducible playbook/skill + refined homepage.",
   "changes": {
     "data/reference/targeted-release.json": {
       "before": "af9f3babeb2e66232064dd1249946884ab41e99976d344ee2fdcf43f7cf3d605",
@@ -10,15 +10,19 @@
     },
     "docs/quality/corridor-cad-topology-rules.md": {
       "before": null,
-      "after": "1842588539ec9635e6db3f56e167767555ab57b20bf4271bb3e3c74faee6b581"
+      "after": "941c5b657016165728970fa087db2f8e4ec918453939ebb3197303f5bc68ff24"
     },
     "pipeline/asset_inventory/aerial_cv.py": {
       "before": null,
-      "after": "cd5831d3df6be8f6475a5d96e7534c5db2c381cd06c027381a8b13cb7416e2cd"
+      "after": "d74389a67e65a3a345d19cfd1e6663e22071929e85889932fbc0b2e0fb1131fd"
+    },
+    "pipeline/asset_inventory/corridor_priors.py": {
+      "before": null,
+      "after": "0cdeef9a5b285acb5a08593f3c911acc7cf0cfd9d9d419f3425d4e13367aeacf"
     },
     "pipeline/asset_inventory/la_corridors_poc.py": {
       "before": "6259ef0cd61fc5d5cc4ebd46d92e47dcf3c58f80c59a84c86321704fa5a104c7",
-      "after": "9cdc6b66c52d102917689854599274c2e36da4a963c8c9e0838374c500daa15c"
+      "after": "ec85818702a3a6cb1f788cb150048661db0ea71ca25a932c7f637f8f0d05dbc3"
     },
     "pipeline/asset_inventory/mapillary_cv.py": {
       "before": null,
@@ -26,7 +30,7 @@
     },
     "pipeline/asset_inventory/normalize.py": {
       "before": "7a82a589f7556fe016bd5faaba14e26cdad0bc9f31d6d58e3887ec3e06db5f0a",
-      "after": "bc6cdf7f219ecc60f3d5d72ce34daf7befeb1375a06ed9f8ecb96c04695bf265"
+      "after": "099d7086734b15510831580c857095372b5c91c01060854489b6ae463ababe0d"
     },
     "pipeline/asset_inventory/pmtiles_reader.py": {
       "before": "33bec6fa9f821ba84f2a4c73da9e8d5c2022def86c6a8414a5a9bb47c60c030c",
@@ -42,11 +46,11 @@
     },
     "pipeline/asset_inventory/topology_audit.py": {
       "before": null,
-      "after": "7925b479917c55d345084f38c74e2ce6860baee2b092d8bc2fb5d130a16fcb6c"
+      "after": "f67ec1f8de6fc4256a9c5dede9e7ea4f849dc5b1ad44837e36c9ae4df50d69ff"
     },
     "pipeline/test_asset_inventory.py": {
       "before": "fdc1051468cf0024b58bb35aa5ab51f6aba39f9406d28cd6ef13a1a67559ea4a",
-      "after": "41e2adb11f2665f529bdec7b4d610b4505af75f3116cc0e5ab081360964fa687"
+      "after": "f422b7c0d86ea9b43eb61c0f8ef7d7026175f6cf974dfa0ff08f918d7a2d34fb"
     },
     "pipeline/test_homepage_workbench_browser.py": {
       "before": "bd28f5529f09fe08d33aa615fcbe423ff6f872bca8dbfa527877da5daa061d8f",
@@ -58,7 +62,7 @@
     },
     "pipeline/test_poc_browser.py": {
       "before": "ecc251c72f23ea126fb0baea9826b4964223cf34916989b7e73bd946a16593fb",
-      "after": "890f843c7d2d86454ab374ac871ef791f3bbc5a81ff7759253a4ac4b6941d04f"
+      "after": "086965ac5c15cc2debd535733f65552ddf2307eeb24e6c20d393859be0ea8011"
     },
     "public/css/production-workflows.css": {
       "before": "a744f1916bb0a967e490600fc2cf0ae8a47484b54bfa5c48f5cf2bee0b8a72bf",
@@ -78,7 +82,7 @@
     },
     "public/poc/cesar-chavez-ave/blocklab-transfer.json": {
       "before": "b58c825efd25a491c9e4355a0b17fc2900da4e982d7190857b11d6c03c9d4932",
-      "after": "c44d59f116895b0641f6d49c8cc4d54447a20b3a88019725005fd45d780bf289"
+      "after": "e8c239ebd91197686d02dcbe6be40e216d959745bd2e6e325ac1e02c31fa070c"
     },
     "public/poc/cesar-chavez-ave/corridor-overview.geojson": {
       "before": "203fd6be82b07052d5429649d40691d0aaed845c9570b269e85356cd28f207e5",
@@ -86,27 +90,27 @@
     },
     "public/poc/cesar-chavez-ave/existing-conditions.dxf": {
       "before": "65dc5bafc1b0dd48f5838b35d991c76f94c5eb2988e7cebf96fd9100249a915f",
-      "after": "807c5493f81b41156607e52a5e8938a36a31a39239f220c7857efab99f6c7171"
+      "after": "5e4d21e0693b5b9468648885ec7a062dc2af4847a05f57f0b2567ae6c153f2b9"
     },
     "public/poc/cesar-chavez-ave/existing-conditions.geojson": {
       "before": "5dd0486fa759f0083288972248533e730ad6153d7cc1b7ef9fb0959e99359102",
-      "after": "743d0ec1ba1b95c6920e22141c80d39e0b5f797fe2995ba2d9c86b9a6b4fb683"
+      "after": "2cc41f3648b1bd967c1fa0093b96c229d4348be05a0f9542220dab506ce961de"
     },
     "public/poc/cesar-chavez-ave/qa-report.json": {
       "before": "e4a96562cd02c20dc4550302849498cc18ac7048edc2a3fb1841f16a28e08fca",
-      "after": "b3fac7367faca5bbdab1080a58f250d96edab08c2559bbf70be471fa885f23e8"
+      "after": "bec18ede6bcb975c7156b08c73ecad974e8af396282077b2c1b7a6b1486b6625"
     },
     "public/poc/cesar-chavez-ave/raw-observations.geojson": {
       "before": "b476bdffec763dee14b9a9ccf16c9920a0bdb0d3db4d819497634f379182ea3d",
-      "after": "1851bc04cb7e384b1b99e39b6425b65395eb38fc70e45b6736155beed3ce0d71"
+      "after": "a0014124114165a71ebe8fae1e070e8c4578c9f270c009db5519280c4ea59e44"
     },
     "public/poc/corridors-index.json": {
       "before": "ac69a79607157ab01595ce14dcb00267d30cc8c51bb41e9d37bc9ef1220af6df",
-      "after": "12d4a8f9ca8cae096a28829d49a1e601009405e0d7c466223d6cf0887b7d6289"
+      "after": "2c3c79a8af99800c16866ded3e0458bfa304395c456d6c8c8c96e1ab8a96ddd0"
     },
     "public/poc/index.html": {
       "before": "e39eb740cc2c47b3726422ad9f46927e798c34692f27f943e877c0274b4ed2f8",
-      "after": "9097c146db453a8ed52f3dab6d5bd86a28e4070ba4bd9d833bd9c17003935641"
+      "after": "66ebc7da35ab19960b6516e6d89321771879a893d0e01f1530047e73ba44384f"
     },
     "public/poc/la-existing-conditions/blocklab-transfer.json": {
       "before": "ce40617293c0fe0c35a4dbf10c6df729791569cd1382724748491055c68dd491",
@@ -126,7 +130,7 @@
     },
     "public/poc/sunset-blvd/blocklab-transfer.json": {
       "before": "e571a6c9255613769a41aabc2a5f802c44393af339c54f3677e88ec66c262145",
-      "after": "86b18d78dcfb48fe3f119a2f1dda548863de272be5e54c5fb219e756a4331a65"
+      "after": "c23712a37db3145da58a112f67b5a0e2e5b21a96c34764ed00def0d5111fad24"
     },
     "public/poc/sunset-blvd/corridor-overview.geojson": {
       "before": "5593b026e7dbaea1e4eb6eff92b29d04d513cb7b33ceea284ef219add9e171d2",
@@ -134,23 +138,23 @@
     },
     "public/poc/sunset-blvd/existing-conditions.dxf": {
       "before": "bd0b3684c507dffb8062f418d9a441fa1766325fc126e08498c46ed901c029d6",
-      "after": "bfcf5ab79d3002626560315756d3f9ccfadd30823d9b5b7620a780ffc34f5996"
+      "after": "6cfa6b3b7b18a7a37ad72187ac49eeb97a69e86f914fa17ab574dfe1bbc33e9b"
     },
     "public/poc/sunset-blvd/existing-conditions.geojson": {
       "before": "7508111dd80ea1360c33382d609bab5461e6b071ae7416d047dfbca231f340fa",
-      "after": "3f6558ad437c7a20d32d6f7528ca85e099847aaaf3ecc922b0bc4135777395f6"
+      "after": "51ef08d8e1687e35e73c009d1fb29e18a86a336d4f3c4321126083fec46b46b1"
     },
     "public/poc/sunset-blvd/qa-report.json": {
       "before": "40aad9e4ddc9e1a7872c50d70d88af35a109859a8659e02ba7a8648eda31d534",
-      "after": "b9ba8031f581c985fa3620291101eb8a193c60f26488ee6467421edb8f226fae"
+      "after": "7b475f32fba01efe6f9bce9b97d0836f6e2436a2af47efe38a524ec92225ba3f"
     },
     "public/poc/sunset-blvd/raw-observations.geojson": {
       "before": "3b07c699e3bf05d86fa1567756b4ad555b4a58674e80e45c5f0a1a053c69e165",
-      "after": "5d1ccfb1ae71581ac3f69cba76bb19867d14cf09f20ada8476856ad3c9318ee2"
+      "after": "dae6fc935ea7f0ab9227825f304b680ddb4f0ac36e1086ab4adb2eefc2a879b1"
     },
     "public/poc/westwood-blvd/blocklab-transfer.json": {
       "before": "ca8fe0fe7d6ddb4af5353d68ebb06f2d11904e72833213f0df417f7217c01026",
-      "after": "7511538a4c8f6018396c6d262a86d01487fc3cfb34f8c8ef50542fb3aa5208b7"
+      "after": "d72bb58873c04f08025d432d76e3fc10181e66f4fd1e7ac213bc74eddf62bdd5"
     },
     "public/poc/westwood-blvd/corridor-overview.geojson": {
       "before": "304493a060d14e95ab91f07e6ae77aad5c81646e3604a724c15bb152aed4269f",
@@ -158,19 +162,19 @@
     },
     "public/poc/westwood-blvd/existing-conditions.dxf": {
       "before": "0082af4e82b53c54553794bc1a5fa11237d1dc4c5b9027e86d388b8ea2e5aa46",
-      "after": "b0f72261b6efd981bb614e066e10c86a2e7db6f6104a1a80a0d65e8fc8501539"
+      "after": "d499720ca8eec3b51f89043e2c3369100ee2033fa8817b5ea8fa71064bb6bd92"
     },
     "public/poc/westwood-blvd/existing-conditions.geojson": {
       "before": "5d8a2d457ee849973e367a417b71f566ff346634a4f4c9a386a1a3c8c6656089",
-      "after": "d55e0bf5ed77339a1af0ded8881a69b7d9981eaa1c2b55f21135cca32f286871"
+      "after": "1286143a57349dd079da7a5f1e4668c887eb5a18e3b6aa402ce448bfb5ff94ef"
     },
     "public/poc/westwood-blvd/qa-report.json": {
       "before": "53b6f0a38a3aec360295223259226e3edd84f07e9a0adc9bc5eae27099b9a3dd",
-      "after": "994de85a905322a41df1180b1c096734c1d667740864cefab7aefe3c7f220c96"
+      "after": "1847af59fe49b97d1cb08f26054b44fdef474172c948ff416d6d7a3d96572557"
     },
     "public/poc/westwood-blvd/raw-observations.geojson": {
       "before": "23f1a7fb3b9c9ae76f5500902b097462aae374c954323beb657c9eef0aef8222",
-      "after": "db935adbc439474b0e6de7f6ca7029589af72dd008cbf248f30aef8bd180343e"
+      "after": "e2f264a94b218bdfa56192a32137061c8a452534a62f4beaf6b58e397e39d600"
     }
   },
   "operations": [
@@ -208,5 +212,5 @@
       ]
     }
   ],
-  "checksum": "3a6b3b6147bee6c8344be6a03b4eeeaef46733407603c64eac6a45ede3800d1e"
+  "checksum": "c6bf0d0278649a33ac48dc01df71d4e5a01dfe496eeae14b7d58f006e0a01ffd"
 }

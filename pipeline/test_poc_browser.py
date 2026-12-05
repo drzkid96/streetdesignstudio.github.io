@@ -59,16 +59,24 @@ class PocWorkbenchBrowserTests(unittest.TestCase):
             self.assertGreater(icv.get("mapillary_3d_cv_features", 0), 200, f"{c['corridor']} missing Mapillary 3D CV features")
             self.assertGreater(icv.get("aerial_z20_tiles_processed", 0), 20, f"{c['corridor']} missing Z20 aerial CV tiles")
             self.assertGreaterEqual(c.get("asset_types_covered", 0), 13, f"{c['corridor']} covered too few priority asset types")
-            # Hard 22-invariant LADOT / LA BOE Inspector topology audit gate (zero tolerance)
+            # Hard 28-invariant LADOT / LA BOE Inspector topology audit gate (zero tolerance)
             from pipeline.asset_inventory.topology_audit import audit_geojson
             corridor_fc = json.loads((cdir / "existing-conditions.geojson").read_text(encoding="utf-8"))
-            audit_rep = audit_geojson(corridor_fc, label=c["slug"])
-            self.assertEqual(audit_rep["invariants_total"], 22)
+            corridor_qa = json.loads((cdir / "qa-report.json").read_text(encoding="utf-8"))
+            audit_rep = audit_geojson(
+                corridor_fc,
+                label=c["slug"],
+                intersection_controls=corridor_qa.get("intersections"),
+            )
+            self.assertEqual(audit_rep["invariants_total"], 28)
             self.assertTrue(audit_rep["passed"], f"{c['slug']} failed topology audit: {audit_rep['violations']}")
             insp_json = c.get("inspector_audit") or {}
             self.assertTrue(insp_json.get("passed"), f"{c['slug']} qa inspector_audit failed: {insp_json}")
-            self.assertEqual(insp_json.get("invariants_total"), 22)
+            self.assertEqual(insp_json.get("invariants_total"), 28)
             self.assertEqual(insp_json.get("violations_total"), 0)
+            self.assertIn("intersection_control", corridor_qa.get("source_weights") or {})
+            self.assertIn("lane_configuration", corridor_qa.get("source_weights") or {})
+            self.assertGreater(len(corridor_qa.get("intersections") or []), 20)
 
         # 2. Detailed 16-asset + LADOT striping rules intersection
         dtla_dir = POC_DIR / "la-existing-conditions"
@@ -90,7 +98,7 @@ class PocWorkbenchBrowserTests(unittest.TestCase):
         from pipeline.asset_inventory.topology_audit import audit_geojson
         dtla_fc = json.loads((dtla_dir / "existing-conditions.geojson").read_text(encoding="utf-8"))
         dtla_rep = audit_geojson(dtla_fc, label="la-existing-conditions")
-        self.assertEqual(dtla_rep["invariants_total"], 22)
+        self.assertEqual(dtla_rep["invariants_total"], 28)
         self.assertTrue(dtla_rep["passed"], f"la-existing-conditions violations: {dtla_rep['violations']}")
         self.assertEqual(acts.get("driveway_rebuilt_90deg_curb_to_sidewalk", 0), 3)
         self.assertEqual(acts.get("curb_ramp_snapped_to_curb_line", 0), 5)
@@ -138,7 +146,9 @@ class PocWorkbenchBrowserTests(unittest.TestCase):
                     self.assertIn("Sunset Blvd", sunset_body)
                     self.assertIn("100% Full Corridor", sunset_body)
                     self.assertIn("inspector audit", sunset_body.lower())
-                    self.assertIn("22/22", sunset_body)
+                    self.assertIn("28/28", sunset_body)
+                    self.assertIn("control & lane config", sunset_body.lower())
+                    self.assertIn("weighted evidence", sunset_body.lower())
                     self.assertIn("Mapillary", sunset_body)
                     inter_opts = page.locator("#intersectionSelect option").count()
                     self.assertGreater(inter_opts, 80, f"Sunset Blvd intersection jumper too small: {inter_opts}")

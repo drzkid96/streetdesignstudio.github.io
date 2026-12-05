@@ -1074,12 +1074,20 @@ def _enforce_inspector_placement_rules(
             if atype == "traffic_signal_cabinet":
                 kept_cabs_xy.append(final_pt)
             if atype == "mutcd_sign":
+                code_u = str(attrs.get("mutcd_code") or "").upper()
+                if code_u == "R1-1" and sig_pts:
+                    min_sig_r11 = min(dist_ft(final_pt, sp) for sp in sig_pts)
+                    if min_sig_r11 <= 55.0:
+                        if is_mly:
+                            continue  # noisy CV R1-1 stop sign bleeding into a signalized intersection
+                        attrs["inspector_flag"] = "CONTROL_CONFLICT_STOP_AT_SIGNAL"
+                        a.setdefault("_norm_notes", []).append("flagged_stop_sign_at_signal")
                 sign_candidates.append(a)
                 continue
             out_assets.append(a)
             continue
 
-        # 3. Stop bars & aerial striping roadway-containment checks
+        # 3. Stop bars & aerial striping roadway-containment + control/lane topology checks
         if atype == "pavement_marking":
             pat = str(attrs.get("pattern") or "").lower()
             sym = attrs.get("symbol_type")
@@ -1094,6 +1102,9 @@ def _enforce_inspector_placement_rules(
                 pts = _to_xy(a["geometry"]["coordinates"])
                 mid = (0.5 * (pts[0][0] + pts[-1][0]), 0.5 * (pts[0][1] + pts[-1][1]))
                 if pat in ("stop_bar", "limit_line"):
+                    app_ctrl = str(attrs.get("approach_control") or "").lower()
+                    if app_ctrl in ("free_flow", "yield"):
+                        continue  # CA MUTCD: never emit stop bar on free-flow TWSC major or yield leg
                     if is_aer or is_mly:
                         d_cw = min((dist_ft(mid, cp) for cp in cw_pts), default=999.0)
                         d_sig = min((dist_ft(mid, sp) for sp in sig_pts), default=999.0)
@@ -1102,12 +1113,58 @@ def _enforce_inspector_placement_rules(
                             continue  # stop bar directly inside crosswalk bars
                         if d_cw > 35.0 and d_sig > 85.0 and d_r11 > 45.0:
                             continue  # floating midblock false stop bar
+                elif pat == "double_yellow" and bool(attrs.get("one_way", False)):
+                    continue  # CA MUTCD: zero DYCL on confirmed one-way or divided carriageways
                 elif is_aer:
                     z_st, zm_st = classify_point_zone(mid, curb_segs, curb_grid, sw_segs, sw_grid)
                     if z_st == "private_property" or (z_st == "sidewalk_parkway" and zm_st and zm_st["proj_t"] >= 0.25 and zm_st["dc"] > 2.5):
                         continue
 
         out_assets.append(a)
+
+    # 3B. Enforce >= 7.5 ft minimum spacing between parallel interior travel_lane markings
+    #     (prevents duplicate / impossible <7.5 ft travel lanes where closely spaced intersections meet)
+    travel_marks: list[tuple[float, tuple[float, float], tuple[float, float], float, dict[str, Any]]] = []
+    non_travel_out: list[dict[str, Any]] = []
+    for a in out_assets:
+        attrs = a.get("attributes") or {}
+        if (
+            a.get("asset_type") == "pavement_marking"
+            and not attrs.get("symbol_type")
+            and str(attrs.get("lane_role") or "") == "travel_lane"
+            and str(attrs.get("pattern") or "").lower() in ("solid", "broken", "dashed", "lane_line")
+            and a.get("geometry", {}).get("type") == "LineString"
+            and len(a["geometry"]["coordinates"]) >= 2
+        ):
+            pts = _to_xy(a["geometry"]["coordinates"])
+            p0, p1 = pts[0], pts[-1]
+            L = dist_ft(p0, p1)
+            travel_marks.append((L, p0, p1, bearing_deg(p0, p1) % 180.0, a))
+        else:
+            non_travel_out.append(a)
+    travel_marks.sort(key=lambda x: -x[0])
+    kept_travel: list[tuple[tuple[float, float], tuple[float, float], float, dict[str, Any]]] = []
+    for L, p0, p1, hdg, a in travel_marks:
+        mid = (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]))
+        rad = math.radians(hdg)
+        ux, uy = math.sin(rad), math.cos(rad)
+        nx, ny = math.cos(rad), -math.sin(rad)
+        s0, s1 = sorted((p0[0] * ux + p0[1] * uy, p1[0] * ux + p1[1] * uy))
+        too_close = False
+        for kp0, kp1, khdg, _ka in kept_travel:
+            if angle_diff_deg(hdg, khdg, undirected=True) > 12.0:
+                continue
+            kmid = (0.5 * (kp0[0] + kp1[0]), 0.5 * (kp0[1] + kp1[1]))
+            if abs((mid[0] - kmid[0]) * nx + (mid[1] - kmid[1]) * ny) >= 7.6:
+                continue
+            ks0, ks1 = sorted((kp0[0] * ux + kp0[1] * uy, kp1[0] * ux + kp1[1] * uy))
+            ov = min(s1, ks1) - max(s0, ks0)
+            if ov >= 0.45 * min(max(1.0, s1 - s0), max(1.0, ks1 - ks0)):
+                too_close = True
+                break
+        if not too_close:
+            kept_travel.append((p0, p1, hdg, a))
+    out_assets = non_travel_out + [x[3] for x in kept_travel]
 
     # 4. Post-snap same-code MUTCD sign re-deduplication (<= 19 ft after snapping onto parkway)
     def _sign_prio(s: dict[str, Any]) -> tuple[int, float]:

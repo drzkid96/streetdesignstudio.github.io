@@ -863,11 +863,43 @@ function renderDefaultInspector() {
     const aerialMarks = (icv.aerial_cv_by_type?.pavement_marking || 0) + (icv.aerial_cv_by_type?.crosswalk || 0);
     const audit = qa.inspector_audit;
     const inf = audit?.inspector_findings || {};
+    const ics = qa.intersection_control_summary || {};
+    const byCtrl = ics.by_control_type || inf.control_types_summary || {};
+    const ctrlSummaryTxt = Object.entries(byCtrl).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ');
     const passBadge = audit
       ? (audit.passed
           ? '<span class="badge">0 Violations — PASS</span>'
           : `<span class="badge" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D">${audit.violations_total || 0} Violation(s)</span>`)
       : '';
+    const activeInter = state.intersections.find(it => String(it.id) === String(state.activeIntersectionId || qa.default_intersection_id)) || state.intersections[0];
+    let interCtrlCardHtml = '';
+    if (activeInter && activeInter.control_type) {
+      const sc = activeInter.source_scores || {};
+      const lcfgs = activeInter.lane_configurations || [];
+      const legRows = lcfgs.map(lc => `
+        <tr>
+          <td><b>${esc(lc.leg_dir)}</b> ${esc(lc.street_name || '')} <span style="color:var(--muted)">(${esc(lc.approach_control)})</span></td>
+          <td>${fmtHalf(lc.curb_to_curb_ft)}' · ${lc.fused_lanes}L (${esc(lc.expected_template)}) · ${Math.round((lc.prior_vs_image_agreement || 0) * 100)}%</td>
+        </tr>
+      `).join('');
+      const discHtml = (activeInter.discrepancies || []).length
+        ? `<div style="margin-top:5px;font-size:11px;color:#92400E;background:#FEF3C7;padding:4px 6px;border-radius:4px">Flag: ${esc(activeInter.discrepancies.join(', '))}</div>`
+        : '';
+      interCtrlCardHtml = `
+        <div class="insp-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
+            <div class="panel-title">Control &amp; Lane Config</div>
+            <span class="badge">${esc(activeInter.control_label || activeInter.control_type)}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:4px">${esc(activeInter.name)} · Confidence ${Math.round((activeInter.fused_confidence || 0) * 100)}%</div>
+          <table class="kv" style="margin-top:2px">
+            <tr><td>Weighted evidence</td><td>GIS ${sc.gis_weighted_score ?? 0} · Street CV ${sc.street_cv_weighted_score ?? 0} · Aerial ${sc.aerial_cv_weighted_score ?? 0}</td></tr>
+            ${legRows}
+          </table>
+          ${discHtml}
+        </div>
+      `;
+    }
     const auditCardHtml = audit ? `
       <div class="insp-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px">
@@ -880,6 +912,7 @@ function renderDefaultInspector() {
           <tr><td>Flagged missing both ramps</td><td>${(inf.crosswalks_missing_both_ramps || 0).toLocaleString()}</td></tr>
           <tr><td>Roadside moved off lanes</td><td>${(inf.roadside_assets_snapped_to_parkway || 0).toLocaleString()}</td></tr>
           <tr><td>Ramps cleared of driveways</td><td>${(inf.curb_ramps_cleared_from_driveways || 0).toLocaleString()}</td></tr>
+          ${inf.mean_prior_vs_image_agreement != null ? `<tr><td>Prior vs. Aerial agreement</td><td>${Math.round(inf.mean_prior_vs_image_agreement * 100)}% across ${inf.intersections_classified || 0} intersections</td></tr>` : ''}
         </table>
       </div>
     ` : '';
@@ -889,6 +922,7 @@ function renderDefaultInspector() {
       .map(it => `<button type="button" class="inter-chip" data-jump-inter="${esc(it.id)}">${esc(it.name)}</button>`)
       .join('');
     body.innerHTML = `
+      ${interCtrlCardHtml}
       <div class="insp-card">
         <div class="insp-code">${esc(qa.corridor)} — 100% Full Corridor</div>
         <div style="font-size:12px;color:var(--muted);margin-top:3px">${esc(qa.limits)}</div>
@@ -898,21 +932,22 @@ function renderDefaultInspector() {
           <span class="badge">${qa.asset_types_covered || 12}/16 asset types</span>
         </div>
         <table class="kv" style="margin-top:6px">
+          <tr><td>Controlled intersections</td><td>${(ics.controlled_intersections_total || state.intersections.length).toLocaleString()} (${esc(ctrlSummaryTxt || 'signalized')})</td></tr>
           <tr><td>Street-level photos</td><td>${mlyPhotos.toLocaleString()} (Mapillary)</td></tr>
           <tr><td>Street-level 3D CV</td><td>${mlyCount.toLocaleString()} signs, poles, signals, hydrants</td></tr>
           <tr><td>Aerial Z20 Road-Frame</td><td>${aerialScanned}/${aerialTotal} intersections · ${aerialLegs.toLocaleString()} legs · ${aerialMarks.toLocaleString()} markings (${aerialTiles.toLocaleString()} tiles)</td></tr>
           <tr><td>Driveways rebuilt @ 90°</td><td>${(fq?.driveways_rebuilt_90deg ?? fc.driveways).toLocaleString()}</td></tr>
           <tr><td>Curb ramps on curb line</td><td>${(fq?.curb_ramps_snapped_to_curb ?? fc.curb_ramps_present).toLocaleString()}</td></tr>
           <tr><td>Missing ramps flagged</td><td>${fc.curb_ramps_missing_flagged.toLocaleString()}</td></tr>
-          <tr><td>Signalized intersections</td><td>${(qa.signalized_intersections_total || fc.ladot_traffic_signals).toLocaleString()}</td></tr>
         </table>
       </div>
       ${auditCardHtml}
       <div class="insp-card">
-        <div class="panel-title">Built From Real Street-Level &amp; Aerial Imagery</div>
+        <div class="panel-title">Built From Weighted GIS + Street-Level + Aerial CV</div>
         <ul class="plain-list">
+          <li><strong>Weighted Control &amp; Lane Priors:</strong> Combines LADOT Signals (0.95), Stop/Yield (0.88), Curb Width (0.88), Meters (0.75), WalkBike (0.70), ADT/TMC/Speeds (0.65), OSM (0.65), and Transit (0.55) against Mapillary 3D CV (0.72–0.78) and OpenCV Z20 Aerial CV (0.90).</li>
           <li><strong>Street-level recognition (Mapillary 3D CV):</strong> ${mlyCount.toLocaleString()} signs, signal heads, ped signals, cabinets, streetlights, utility poles, hydrants, arrows &amp; crosswalks across ${mlyPhotos.toLocaleString()} real street-level photos.</li>
-          <li><strong>Aerial Road-Frame CV (OpenCV Z20):</strong> Every signalized intersection (${aerialScanned}/${aerialTotal}, ${aerialLegs.toLocaleString()} main + cross-street legs) rectified curb-to-curb to read white &amp; school-yellow crosswalks, stop bars, double-yellow centerlines &amp; lane lines with vehicle suppression.</li>
+          <li><strong>Aerial Road-Frame CV (OpenCV Z20):</strong> Every controlled intersection (${aerialScanned}/${aerialTotal}, ${aerialLegs.toLocaleString()} main + cross-street legs) rectified curb-to-curb to read white &amp; school-yellow crosswalks, control-gated stop bars, DYCL &amp; LADOT-spaced lane lines.</li>
           <li><strong>LADOT CAD cleanup:</strong> ${(fq?.back_of_sidewalk_corners_closed || 0).toLocaleString()} sidewalk corners closed, ${(fq?.driveways_rebuilt_90deg || 0).toLocaleString()} driveways rebuilt at 90°, ${(fq?.curb_ramps_snapped_to_curb || 0).toLocaleString()} ramps snapped onto the curb line (0.5 ft rounding).</li>
         </ul>
       </div>
@@ -1088,11 +1123,13 @@ function hitTest(sx, sy) {
 function jumpToIntersection(interId) {
   const inter = state.intersections.find(it => String(it.id) === String(interId));
   if (!inter) return;
+  state.activeIntersectionId = String(inter.id);
   const sel = document.getElementById('intersectionSelect');
   if (sel) sel.value = String(inter.id);
   const [wx, wy] = toLocal([inter.lon, inter.lat]);
   state.focusLocal = [wx, wy];
   zoomToWorld(wx, wy, 320);
+  renderDefaultInspector();
 }
 
 // Pan, zoom around cursor, hover coords (0.5 ft rounded), click inspect
@@ -1296,12 +1333,25 @@ async function loadDataset(slug) {
   }
   state.corridorBBox = isFinite(minX) ? [minX, minY, maxX, maxY] : [-200, -200, 200, 200];
 
-  // Populate Intersection Jumper dropdown
+  // Populate Intersection Jumper dropdown with short control-type tags
   const interSel = document.getElementById('intersectionSelect');
+  const ctrlShort = {
+    signalized: 'Signal',
+    pedestrian_signal: 'Ped Signal',
+    all_way_stop: 'AWSC',
+    two_way_stop: 'TWSC',
+    yield_controlled: 'Yield',
+    roundabout: 'Roundabout',
+    uncontrolled: 'Unctrl',
+  };
+  state.activeIntersectionId = qa.default_intersection_id ? String(qa.default_intersection_id) : '';
   if (state.intersections.length) {
     interSel.hidden = false;
     interSel.innerHTML = `<option value="">Jump to intersection (${state.intersections.length})…</option>` +
-      state.intersections.map(it => `<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('');
+      state.intersections.map(it => {
+        const tag = it.control_type ? ` [${ctrlShort[it.control_type] || it.control_type}]` : '';
+        return `<option value="${esc(it.id)}">${esc(it.name)}${esc(tag)}</option>`;
+      }).join('');
     if (qa.default_intersection_id) interSel.value = String(qa.default_intersection_id);
   } else {
     interSel.hidden = true;
@@ -1320,7 +1370,7 @@ async function loadDataset(slug) {
     document.getElementById('kpiVal3').textContent = (fq.driveways_rebuilt_90deg ?? fc.driveways).toLocaleString();
     document.getElementById('kpiLabel4').textContent = 'Curb Ramps';
     document.getElementById('kpiVal4').textContent = (fq.curb_ramps_snapped_to_curb ?? fc.curb_ramps_present).toLocaleString();
-    document.getElementById('assetCoverageBadge').textContent = `${state.intersections.length} Signals`;
+    document.getElementById('assetCoverageBadge').textContent = `${state.intersections.length} Intersections`;
   } else {
     const acts = qa.normalization_actions || {};
     document.getElementById('kpiLabel1').textContent = 'Raw → Clean';

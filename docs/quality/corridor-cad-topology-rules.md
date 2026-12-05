@@ -7,7 +7,7 @@
 
 ## 1. Plain-Language Engineering & Inspector Invariants (Zero-Tolerance Rules)
 
-Every corridor or intersection GeoJSON and `.DXF` produced by SDS must pass **all 22 hard cross-asset checks** in `pipeline/asset_inventory/topology_audit.py` with **0 violations** before release:
+Every corridor or intersection GeoJSON and `.DXF` produced by SDS must pass **all 28 hard cross-asset checks** in `pipeline/asset_inventory/topology_audit.py` with **0 violations** before release:
 
 | # | Rule | Why It Matters on a Real Plan Sheet | Hard Audit Limit |
 | :-: | :--- | :--- | :---: |
@@ -24,15 +24,32 @@ Every corridor or intersection GeoJSON and `.DXF` produced by SDS must pass **al
 | 11 | **Driveways are straight 90° curb-to-sidewalk connections** | Rebuilt perpendicular to the curb face (`90.0°`) directly to the back-of-sidewalk line with LADOT Plate 13 bowtie diagonals and zero duplicates (`< 10 ft`). | `0` duplicates |
 | 12 | **Same-code MUTCD sign deduplication (`≤ 18 ft`)** | Multi-source duplicate signs merge post-snap, keeping official LADOT codes/text while preserving Mapillary `streetview_url` links. | `0` duplicates |
 | 13 | **No striping crosses another line perpendicularly** | Stop bars have zero gaps; DYCL never ends in a gap; no lane line or DYCL crosses perpendicularly (`≥ 40°`) through another stripe. | `0` stripe×stripe |
-| 14 | **No striping crosses a curb line** | Lane lines, DYCL, and stop bars trim cleanly before every curb face (`E-CURB`). | `0` stripe×curb |
+| 14 | **No striping crosses a curb line** | Lane lines, DYCL, and stop bars trim cleanly before every curb face (`E-CURB`) with angle-aware perpendicular clearance (`≥ 0.65 ft`) and 6-decimal rounding guard. | `0` stripe×curb |
 | 15 | **Crosswalks verified against ADA curb ramps** | Every kept crosswalk records `ramp_status` (`both_ends`, `missing_one_end`, or `missing_both_ends`). Aerial/official crossings with missing ramps get explicit `ADA_MISSING_RAMP_*` inspector flags; unverified 0-ramp Mapillary-only phantoms are dropped. Connected ramps back-link via `crosswalk_id`. | `0` unverified 0-ramp Mapillary phantoms |
 | 16 | **Crosswalks stay inside the street roadway** | Crosswalks off the street (in sidewalk/private property) are nudged back to roadway or dropped; ends clip `1.0 ft` inside opposite curb faces. | `0` off-road crosswalks |
 | 17 | **At most 1 crosswalk per intersection leg** | Multi-pass detections collapse cleanly (`25 ft` any angle / `43 ft` parallel `≤ 29°`), preferring aerial/official + 2-ramp crossings. | `0` stacked legs |
 | 18 | **Roadside furniture sits in parkways, never travel lanes** | Hydrants, streetlights, utility poles, cabinets, ped signals, signposts, and signs `≤ 26 ft` into travel lanes snap cleanly onto `sidewalk_parkway`; Mapillary points `> 26 ft` out in wide lanes drop. | `0` items in lanes |
 | 19 | **Roadside furniture clear of 90° driveway aprons** | Any furniture landing inside a driveway apron shifts cleanly past the driveway edge (both directions tested across `driveway_zones`). | `0` items in driveways |
-| 20 | **Signal equipment anchored to real intersections** | Cabinets (`≤ 85 ft`, 1 per `65 ft` post-snap), ped signals (`≤ 85 ft` of signal or `≤ 25 ft` of crosswalk), and mast-arm signal heads (`≤ 95 ft`) reject midblock CV false alarms. | `0` orphaned equipment |
+| 20 | **Signal equipment anchored to real intersections** | Cabinets (`≤ 85 ft`, 1 per `65 ft` post-snap, audited on both Point & Polygon), ped signals (`≤ 85 ft` of signal or `≤ 25 ft` of crosswalk), and mast-arm signal heads (`≤ 95 ft`) reject midblock CV false alarms. | `0` orphaned equipment |
 | 21 | **Pavement arrows/symbols inside lanes with zero stacked collisions** | Off-road sidewalk symbols drop; stacked CV symbols within `16 ft` collapse (`7.5 ft` global min), preferring compound `through_left`/`through_right` arrows. | `0` off-road / stacked |
 | 22 | **Global `0.5 / 0.0 ft` rounding** | Every normalized length, width, depth, span, and curb-return radius rounds to the nearest `0.5 ft` (`0.0` or `0.5`). | `0` unrounded dimensions |
+| 23 | **No unflagged `R1-1` Stop signs on signalized approaches** | Mapillary CV `R1-1` bleed inside `55 ft` of a signal pole drops; agency `R1-1` records near a signal receive explicit `CONTROL_CONFLICT_STOP_AT_SIGNAL` flags. | `0` unflagged conflicts |
+| 24 | **No false stop bars on free-flowing TWSC major or yield approaches** | Stop bars are gated by per-leg `approach_control` and suppressed on `free_flow` and `yield` approaches. | `0` false stop bars |
+| 25 | **No Double-Yellow Centerlines (DYCL) on one-way / divided carriageways** | Confirmed one-way legs (`R6-1`, one-way ADT, or median-separated divided carriageways) emit only white lane markings. | `0` one-way DYCLs |
+| 26 | **Minimum `7.5 ft` spacing between interior travel-lane lines** | Eliminates impossible narrow phantom travel lanes (`< 7.5 ft`) while allowing corroborated `4.5–8.5 ft` curb-edge bike/parking lanes. | `0` narrow lanes |
+| 27 | **Lane configuration fits inside real LA BOE curb-to-curb envelope** | Every classified leg's allocated cross-section (`travel lanes + turn pocket + bike + parking`) fits within `curb_to_curb_ft + 3.5 ft`. | `0` over-allocated legs |
+| 28 | **Complete weighted control & lane classification** | Every classified intersection records canonical `control_type`, weighted `source_scores` (GIS vs. Street CV vs. Aerial CV), and per-leg `lane_configurations`. | `0` incomplete records |
+
+---
+
+## 1B. Weighted Multi-Source Control & Lane Configuration Rules (`corridor_priors.py`)
+
+SDS separates **what authoritative data sources say a street is supposed to look like (`prior`)** from **what overhead & street-level cameras actually see (`image_evidence`)**, fusing them with explicit domain weights:
+
+- **Intersection Control Weights (`CONTROL_SOURCE_WEIGHTS`):** LADOT/County Signal GIS **`0.95`** · LADOT Stop/Yield GIS with `facing` bearing **`0.88`** · Mapillary 3D Signal CV **`0.72`** · OSM Control **`0.65`** · Mapillary 3D Sign CV **`0.60`** · OpenCV Z20 Aerial CV **`0.45`**.
+  - **7 Canonical Types:** `signalized`, `pedestrian_signal` (HAWK / midblock), `all_way_stop` (AWSC), `two_way_stop` (TWSC — minor stop, major free-flow), `yield_controlled`, `roundabout`, `uncontrolled`.
+- **Lane Configuration Weights (`LANE_SOURCE_WEIGHTS`):** OpenCV Z20 Road-Frame Aerial CV **`0.90`** · LA BOE Curb-to-Curb Width **`0.88`** · Mapillary 3D Arrows & Signs (`R3-17`, `R3-5..8`, `R6-1`) **`0.78`** · LADOT Parking Meters (`8 ft` parking prior) **`0.75`** · LADOT WalkBike **`0.70`** · LADOT ADT / TMC / Speeds **`0.65`** · LA Metro / LADOT Transit Routes **`0.55`** · LA County CAMS Street Class **`0.50`**.
+  - Divided boulevards separated by raised median curbs keep BOTH parallel carriageways distinct (`divided_carriageway: true`) rather than collapsing them.
 
 ---
 

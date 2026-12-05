@@ -270,7 +270,11 @@ def _extract_driveway_boxes(dwys: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return boxes
 
 
-def audit_geojson(data: dict[str, Any], label: str = "dataset") -> dict[str, Any]:
+def audit_geojson(
+    data: dict[str, Any],
+    label: str = "dataset",
+    intersection_controls: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     from .normalize import classify_point_zone
 
     feats = data.get("features") or []
@@ -588,6 +592,88 @@ def audit_geojson(data: dict[str, Any], label: str = "dataset") -> dict[str, Any
             if d < 7.4 or ((mly_i or mly_j) and d <= 15.8):
                 sym_off_road_or_stacked += 1
 
+    # 11. Intersection control & lane configuration topology invariants (#23-#28)
+    from .corridor_priors import CONTROL_TOPOLOGY_RULES
+
+    signal_stop_sign_conflict = 0
+    if sig_pts:
+        for s in signs:
+            g = s.get("geometry") or {}
+            if g.get("type") != "Point":
+                continue
+            attrs = (s.get("properties") or {}).get("attributes") or {}
+            if str(attrs.get("mutcd_code") or "").upper() != "R1-1":
+                continue
+            if attrs.get("inspector_flag") == "CONTROL_CONFLICT_STOP_AT_SIGNAL":
+                continue
+            spt = wgs84_to_epsg2229(g["coordinates"][0], g["coordinates"][1])
+            if min(dist_ft(spt, sp) for sp in sig_pts) <= 55.0:
+                signal_stop_sign_conflict += 1
+
+    twsc_false_stop_bar = 0
+    oneway_dycl_conflict = 0
+    travel_lane_spans: list[tuple[tuple[float, float], tuple[float, float], float]] = []
+    for m in stripes:
+        attrs = (m.get("properties") or {}).get("attributes") or {}
+        pat = str(attrs.get("pattern") or "").lower()
+        app_ctrl = str(attrs.get("approach_control") or "").lower()
+        if pat in ("stop_bar", "limit_line") and app_ctrl in ("free_flow", "yield"):
+            twsc_false_stop_bar += 1
+        if pat == "double_yellow" and bool(attrs.get("one_way", False)):
+            oneway_dycl_conflict += 1
+        if str(attrs.get("lane_role") or "") == "travel_lane" and pat in ("solid", "broken", "dashed", "lane_line"):
+            ms = _segs_from_geom(m.get("geometry") or {})
+            if ms:
+                p0, p1 = ms[0][0], ms[-1][1]
+                if dist_ft(p0, p1) >= 12.0:
+                    travel_lane_spans.append((p0, p1, bearing_deg(p0, p1) % 180.0))
+
+    impossible_travel_lane_width = 0
+    for i in range(len(travel_lane_spans)):
+        p0, p1, h1 = travel_lane_spans[i]
+        m1 = (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]))
+        rad = math.radians(h1)
+        ux, uy = math.sin(rad), math.cos(rad)
+        nx, ny = math.cos(rad), -math.sin(rad)
+        s0, s1 = sorted((p0[0] * ux + p0[1] * uy, p1[0] * ux + p1[1] * uy))
+        for j in range(i + 1, len(travel_lane_spans)):
+            q0, q1, h2 = travel_lane_spans[j]
+            if angle_diff_deg(h1, h2, undirected=True) > 12.0:
+                continue
+            m2 = (0.5 * (q0[0] + q1[0]), 0.5 * (q0[1] + q1[1]))
+            if dist_ft(m1, m2) > 160.0:
+                continue
+            lat_sep = abs((m1[0] - m2[0]) * nx + (m1[1] - m2[1]) * ny)
+            if lat_sep >= 7.4:
+                continue
+            qs0, qs1 = sorted((q0[0] * ux + q0[1] * uy, q1[0] * ux + q1[1] * uy))
+            ov = min(s1, qs1) - max(s0, qs0)
+            if ov >= 0.50 * min(max(1.0, s1 - s0), max(1.0, qs1 - qs0)):
+                impossible_travel_lane_width += 1
+
+    lane_exceeds_curb = 0
+    control_incomplete = 0
+    control_type_counts: dict[str, int] = {}
+    agreements: list[float] = []
+    for it in (intersection_controls or []):
+        ct = str(it.get("control_type") or "")
+        if ct not in CONTROL_TOPOLOGY_RULES or not isinstance(it.get("source_scores"), dict):
+            control_incomplete += 1
+        else:
+            control_type_counts[ct] = control_type_counts.get(ct, 0) + 1
+        lcfgs = it.get("lane_configurations")
+        if lcfgs is None or not isinstance(lcfgs, list):
+            control_incomplete += 1
+            continue
+        for lc in lcfgs:
+            w_c = float(lc.get("curb_to_curb_ft") or 0.0)
+            alloc = float(lc.get("allocated_width_ft") or 0.0)
+            if w_c > 0.0 and alloc > w_c + 3.5:
+                lane_exceeds_curb += 1
+            ag = lc.get("prior_vs_image_agreement")
+            if isinstance(ag, (int, float)):
+                agreements.append(float(ag))
+
     violations = {
         "back_of_sw_crossing_curb": sw_cross_curb,
         "curb_continuity_gaps": curb_gaps,
@@ -611,6 +697,12 @@ def audit_geojson(data: dict[str, Any], label: str = "dataset") -> dict[str, Any
         "roadside_furniture_in_driveways": roadside_in_driveways,
         "signal_equipment_orphaned_midblock": sig_orphaned,
         "pavement_symbols_off_road_or_stacked": sym_off_road_or_stacked,
+        "signal_stop_sign_conflict": signal_stop_sign_conflict,
+        "twsc_major_approach_false_stop_bar": twsc_false_stop_bar,
+        "oneway_dycl_conflict": oneway_dycl_conflict,
+        "impossible_travel_lane_width": impossible_travel_lane_width,
+        "lane_count_exceeds_curb_envelope": lane_exceeds_curb,
+        "control_classification_completeness": control_incomplete,
     }
     passed = all(v == 0 for v in violations.values())
     inspector_findings = {
@@ -637,6 +729,9 @@ def audit_geojson(data: dict[str, Any], label: str = "dataset") -> dict[str, Any
             1 for r in ramps
             if "curb_ramp_cleared_from_driveway" in ((r.get("properties", {}).get("normalized") or {}).get("actions") or [])
         ),
+        "intersections_classified": len(intersection_controls or []),
+        "control_types_summary": control_type_counts,
+        "mean_prior_vs_image_agreement": round(sum(agreements) / len(agreements), 2) if agreements else None,
     }
     return {
         "label": label,
@@ -682,7 +777,15 @@ def main(argv: list[str] | None = None) -> int:
             print(f"MISSING: {p}", file=sys.stderr)
             all_ok = False
             continue
-        rep = audit_geojson(json.loads(p.read_text()), label=p.parent.name)
+        inter_list = None
+        qa_path = p.parent / "qa-report.json"
+        if qa_path.exists():
+            qa_obj = json.loads(qa_path.read_text())
+            if isinstance(qa_obj.get("intersections"), list):
+                inter_list = qa_obj["intersections"]
+        elif (p.parent / "intersections.json").exists():
+            inter_list = json.loads((p.parent / "intersections.json").read_text())
+        rep = audit_geojson(json.loads(p.read_text()), label=p.parent.name, intersection_controls=inter_list)
         reports.append(rep)
         if not rep["passed"]:
             all_ok = False
@@ -699,12 +802,14 @@ def main(argv: list[str] | None = None) -> int:
             if rep["passed"]:
                 print(f"  - All {rep['invariants_total']} hard LADOT/LA BOE Inspector invariants: 0 violations")
             inf = rep.get("inspector_findings") or {}
+            ctrl_txt = f" | Controls={inf['control_types_summary']}" if inf.get("control_types_summary") else ""
+            ag_txt = f" | Prior/Img agree={inf['mean_prior_vs_image_agreement']:.0%}" if inf.get("mean_prior_vs_image_agreement") is not None else ""
             print(
                 f"  - Crosswalks: {inf.get('crosswalks_total', 0)} "
                 f"(2-ramp ADA ok={inf.get('crosswalks_ada_both_ramps', 0)}, "
                 f"1-ramp flag={inf.get('crosswalks_missing_one_ramp', 0)}, "
                 f"0-ramp flag={inf.get('crosswalks_missing_both_ramps', 0)}) | "
-                f"Snapped to parkway={inf.get('roadside_assets_snapped_to_parkway', 0)}"
+                f"Snapped to parkway={inf.get('roadside_assets_snapped_to_parkway', 0)}{ctrl_txt}{ag_txt}"
             )
     return 0 if all_ok else 1
 

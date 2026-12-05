@@ -427,7 +427,7 @@ class AssetInventoryTests(unittest.TestCase):
         res = run_pipeline(bundle, title="Topology Gate Check")
         rep = audit_geojson(res["geojson"], label="synthetic-la-intersection")
         self.assertTrue(rep["passed"], f"Topology violations found: {rep['violations']}")
-        self.assertEqual(rep["invariants_total"], 22)
+        self.assertEqual(rep["invariants_total"], 28)
         for k, v in rep["violations"].items():
             self.assertEqual(v, 0, f"Invariant {k} failed with {v} violations")
 
@@ -531,7 +531,7 @@ class AssetInventoryTests(unittest.TestCase):
         }
         res = run_pipeline(bundle, title="Inspector Rules Check")
         rep = audit_geojson(res["geojson"], label="inspector-unit-test")
-        self.assertEqual(rep["invariants_total"], 22)
+        self.assertEqual(rep["invariants_total"], 28)
         self.assertTrue(rep["passed"], f"Inspector audit failed: {rep['violations']}")
 
         by_id = {a["id"]: a for a in res["assets"]}
@@ -667,7 +667,139 @@ class AssetInventoryTests(unittest.TestCase):
         self.assertEqual(asset["normalized"]["paint_color"], "yellow")
         self.assertIn("crosswalk_clipped_between_curbs", asset["normalized"]["actions"])
 
+    def test_weighted_intersection_control_and_lane_configuration_topology(self) -> None:
+        from pipeline.asset_inventory.corridor_priors import (
+            CONTROL_SOURCE_WEIGHTS,
+            LANE_SOURCE_WEIGHTS,
+            build_leg_lane_prior,
+            classify_intersection_control,
+            fuse_leg_lane_config,
+        )
+        from pipeline.asset_inventory.topology_audit import audit_geojson
+
+        # Verify explicit transparent weights exist and GIS > CV for control, Aerial > Class for lanes
+        self.assertGreater(CONTROL_SOURCE_WEIGHTS["ladot_county_signals_gis"], CONTROL_SOURCE_WEIGHTS["aerial_z20_cv"])
+        self.assertGreater(LANE_SOURCE_WEIGHTS["aerial_z20_roadframe_cv"], LANE_SOURCE_WEIGHTS["county_cl_class_gis"])
+
+        legs = [
+            {"hdg": 0.0, "half_w": 18.0, "street_class": "Minor", "street_name": "Cross St"},
+            {"hdg": 90.0, "half_w": 36.0, "street_class": "Primary", "street_name": "Sunset Blvd"},
+            {"hdg": 180.0, "half_w": 18.0, "street_class": "Minor", "street_name": "Cross St"},
+            {"hdg": 270.0, "half_w": 36.0, "street_class": "Primary", "street_name": "Sunset Blvd"},
+        ]
+
+        # 1. TWSC: LADOT R1-1 signs facing 0 deg & 180 deg ONLY -> minor legs stop, major legs free_flow!
+        twsc = classify_intersection_control(
+            (0.0, 0.0),
+            legs,
+            has_agency_signal_gis=False,
+            ladot_stop_yield_nearby=[
+                {"properties": {"control": "Stop", "facing": 0}, "_xy": (0.0, 30.0)},
+                {"properties": {"control": "Stop", "facing": 180}, "_xy": (0.0, -30.0)},
+            ],
+            corridor_bearing_deg=90.0,
+        )
+        self.assertEqual(twsc["control_type"], "two_way_stop")
+        self.assertEqual(twsc["leg_controls"], ["stop", "free_flow", "stop", "free_flow"])
+
+        # 2. AWSC: R1-1 on orthogonal axes + OSM All-way stop -> all 4 approaches stop
+        awsc = classify_intersection_control(
+            (0.0, 0.0),
+            legs,
+            has_agency_signal_gis=False,
+            ladot_stop_yield_nearby=[
+                {"properties": {"control": "Stop", "facing": 0}, "_xy": (0.0, 30.0)},
+                {"properties": {"control": "Stop", "facing": 90}, "_xy": (30.0, 0.0)},
+                {"properties": {"control": "Stop", "facing": 180}, "_xy": (0.0, -30.0)},
+                {"properties": {"control": "Stop", "facing": 270}, "_xy": (-30.0, 0.0)},
+            ],
+            osm_controls_nearby=[{"properties": {"control": "All-way stop"}}],
+            corridor_bearing_deg=90.0,
+        )
+        self.assertEqual(awsc["control_type"], "all_way_stop")
+        self.assertEqual(awsc["leg_controls"], ["stop", "stop", "stop", "stop"])
+
+        # 3. Pedestrian Signal (HAWK / midblock)
+        ped = classify_intersection_control(
+            (0.0, 0.0),
+            legs,
+            has_agency_signal_gis=False,
+            osm_controls_nearby=[{"properties": {"control": "Pedestrian signal"}}],
+            mapillary_signals_nearby=[
+                {"asset_type": "pedestrian_signal_equipment"},
+                {"asset_type": "pedestrian_signal_equipment"},
+            ],
+            corridor_bearing_deg=90.0,
+        )
+        self.assertEqual(ped["control_type"], "pedestrian_signal")
+        self.assertEqual(ped["leg_controls"][1], "ped_signal")
+
+        # 4. Signalized with conflicting LADOT Stop sign -> flags discrepancy
+        sig = classify_intersection_control(
+            (0.0, 0.0),
+            legs,
+            has_agency_signal_gis=True,
+            agency_signal_source="LADOT",
+            ladot_stop_yield_nearby=[{"properties": {"control": "Stop", "facing": 0}, "_xy": (0.0, 30.0)}],
+            corridor_bearing_deg=90.0,
+        )
+        self.assertEqual(sig["control_type"], "signalized")
+        self.assertIn("STOP_SIGN_NEAR_SIGNALIZED_INTERSECTION", sig["discrepancies"])
+
+        # 5. Lane Configuration Prior + Fusion obeys physical curb envelope & one-way / TWSC rules
+        pr_major = build_leg_lane_prior(
+            legs[1],
+            approach_control="free_flow",
+            intersection_control="two_way_stop",
+            street_class="Primary",
+            street_name="Sunset Blvd",
+            metered_left=True,
+            metered_right=True,
+            walkbike_facility="Lane",
+            tmc_left_vol=220,
+            has_transit_route=True,
+            mapillary_arrows=["left_turn_arrow"],
+        )
+        self.assertFalse(pr_major["stop_bar_allowed"])
+        self.assertTrue(pr_major["parking_left_prior"])
+        self.assertTrue(pr_major["bike_lane_prior"])
+        self.assertTrue(pr_major["left_turn_pocket_prior"])
+
+        fused = fuse_leg_lane_config(
+            pr_major,
+            {
+                "crosswalk": None,
+                "stop_bar": None,
+                "dycl": {"n_ft": 0.0},
+                "lane_lines": [
+                    {"n_ft": -12.0, "pattern": "broken"},
+                    {"n_ft": 12.0, "pattern": "broken"},
+                    {"n_ft": -28.5, "pattern": "solid"},
+                    {"n_ft": 28.5, "pattern": "solid"},
+                ],
+            },
+        )
+        self.assertLessEqual(fused["allocated_width_ft"], fused["curb_to_curb_ft"] + 3.5)
+
+        # 6. Audit invariants #23-#28 catch violations cleanly
+        bad_inter = [{"id": "bad-1", "control_type": "invalid_kind", "source_scores": None, "lane_configurations": [{"curb_to_curb_ft": 30.0, "allocated_width_ft": 55.0}]}]
+        bad_fc = {
+            "type": "FeatureCollection",
+            "features": [
+                {"type": "Feature", "id": "m1", "geometry": {"type": "LineString", "coordinates": [[-118.24, 34.05], [-118.2398, 34.05]]}, "properties": {"asset_type": "pavement_marking", "attributes": {"pattern": "stop_bar", "approach_control": "free_flow"}, "normalized": {}}},
+                {"type": "Feature", "id": "m2", "geometry": {"type": "LineString", "coordinates": [[-118.24, 34.05], [-118.2395, 34.05]]}, "properties": {"asset_type": "pavement_marking", "attributes": {"pattern": "double_yellow", "one_way": True}, "normalized": {}}},
+            ],
+        }
+        rep_bad = audit_geojson(bad_fc, label="bad-ctrl-test", intersection_controls=bad_inter)
+        self.assertEqual(rep_bad["invariants_total"], 28)
+        self.assertFalse(rep_bad["passed"])
+        self.assertEqual(rep_bad["violations"]["twsc_major_approach_false_stop_bar"], 1)
+        self.assertEqual(rep_bad["violations"]["oneway_dycl_conflict"], 1)
+        self.assertEqual(rep_bad["violations"]["lane_count_exceeds_curb_envelope"], 1)
+        self.assertEqual(rep_bad["violations"]["control_classification_completeness"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

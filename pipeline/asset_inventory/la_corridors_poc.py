@@ -217,16 +217,16 @@ def _extract_corridor_centerlines(
             matched.append(f)
 
     # Also retain EVERY intersecting cross-street centerline segment within 320 ft of the corridor
-    # so the Road-Frame (s, n) aerial image reader scans 100% of cross-street legs too!
+    # along with its LA County CAMS street name & functional Type so every leg knows its real class!
     corridor_grid = _build_segment_grid(segs_xy, cell_ft=300.0)
-    all_local_cl_segs_xy: list[tuple[tuple[float, float], tuple[float, float]]] = list(segs_xy)
+    all_local_cl_segs_xy: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    all_local_cl_meta: list[tuple[tuple[float, float], tuple[float, float], str, str]] = []
     seen_all_segs: set[tuple[int, int, int, int]] = set()
-    for a, b in segs_xy:
-        p0 = (int(round(a[0] * 0.5)), int(round(a[1] * 0.5)))
-        p1 = (int(round(b[0] * 0.5)), int(round(b[1] * 0.5)))
-        seen_all_segs.add((p0[0], p0[1], p1[0], p1[1]) if p0 <= p1 else (p1[0], p1[1], p0[0], p0[1]))
 
     for f in raw:
+        props = f.get("properties") or {}
+        fname = str(props.get("FullName") or "").strip()
+        ctype = str(props.get("Type") or "").strip()
         g = f.get("geometry") or {}
         parts = (
             [g["coordinates"]]
@@ -253,8 +253,35 @@ def _extract_corridor_centerlines(
                     if skey not in seen_all_segs:
                         seen_all_segs.add(skey)
                         all_local_cl_segs_xy.append((a, b))
+                        all_local_cl_meta.append((a, b, fname, ctype))
 
-    return matched, segs_xy, total_len_ft, all_local_cl_segs_xy
+    return matched, segs_xy, total_len_ft, all_local_cl_segs_xy, all_local_cl_meta
+
+
+def _build_point_grid(items: list[tuple[tuple[float, float], Any]], cell_ft: float = 250.0) -> dict[tuple[int, int], list[tuple[tuple[float, float], Any]]]:
+    grid: dict[tuple[int, int], list[tuple[tuple[float, float], Any]]] = {}
+    for xy, obj in items:
+        k = (int(math.floor(xy[0] / cell_ft)), int(math.floor(xy[1] / cell_ft)))
+        grid.setdefault(k, []).append((xy, obj))
+    return grid
+
+
+def _query_point_grid(
+    center_xy: tuple[float, float],
+    grid: dict[tuple[int, int], list[tuple[tuple[float, float], Any]]],
+    radius_ft: float,
+    cell_ft: float = 250.0,
+) -> list[tuple[tuple[float, float], Any]]:
+    gx = int(math.floor(center_xy[0] / cell_ft))
+    gy = int(math.floor(center_xy[1] / cell_ft))
+    span = max(1, int(math.ceil(radius_ft / cell_ft)))
+    out: list[tuple[tuple[float, float], Any]] = []
+    for dx in range(-span, span + 1):
+        for dy in range(-span, span + 1):
+            for xy, obj in grid.get((gx + dx, gy + dy), ()):
+                if dist_ft(center_xy, xy) <= radius_ft:
+                    out.append((xy, obj))
+    return out
 
 
 def _query_seg_grid_radius(
@@ -675,7 +702,10 @@ def _filter_assets_near_point(assets: list[dict[str, Any]], fx: float, fy: float
     return kept
 
 
-def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
+def generate_la_corridors_poc(
+    out_root: Path | None = None,
+    only_slugs: set[str] | None = None,
+) -> dict[str, Any]:
     out_root = out_root or (ROOT / "public/poc")
 
     # Open published LA PMTiles archives once (HTTP keep-alive Range reader)
@@ -689,12 +719,27 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
     pm_csig = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/county_signals.pmtiles")
     pm_stop = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/ladot_stop_yield.pmtiles")
     pm_osm = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/osm_control.pmtiles")
+    pm_meters = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/ladot_meters.pmtiles")
+    pm_walkbike = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/ladot_walkbike.pmtiles")
+    pm_adt = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/lacity_adt.pmtiles")
+    pm_tmc = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/lacity_tmc.pmtiles")
+    pm_speeds = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/lacity_speeds.pmtiles")
+    pm_transit = RemotePMTiles(f"{MAP_DATA_BASE}/data/layers/transit_routes.pmtiles")
 
     index_entries: list[dict[str, Any]] = []
 
     for cfg in CORRIDORS:
+        if only_slugs and cfg["slug"] not in only_slugs:
+            existing_qa = out_root / cfg["slug"] / "qa-report.json"
+            if existing_qa.exists():
+                qa_loaded = json.loads(existing_qa.read_text(encoding="utf-8"))
+                index_entries.append({k: v for k, v in qa_loaded.items() if k != "intersections"})
+                print(f"Skipping {cfg['name']} (reusing existing {existing_qa.name})")
+                continue
         print(f"Extracting & overhauling 100% of {cfg['name']} ...")
-        cl_feats, cl_segs_xy, total_len_ft, all_local_cl_segs_xy = _extract_corridor_centerlines(cfg, cl_north, cl_south)
+        cl_feats, cl_segs_xy, total_len_ft, all_local_cl_segs_xy, all_local_cl_meta = _extract_corridor_centerlines(
+            cfg, cl_north, cl_south
+        )
         seg_grid = _build_segment_grid(cl_segs_xy, cell_ft=300.0)
         all_cl_grid = _build_segment_grid(all_local_cl_segs_xy, cell_ft=300.0)
         corridor_miles = round_half(total_len_ft / 5280.0)
@@ -707,7 +752,7 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
             f"{len(all_local_cl_segs_xy)} local main+cross segs, {len(tiles_z16)} Z16 tiles"
         )
 
-        # Pull EVERY real corridor asset across EVERY tile along the full length
+        # Pull EVERY real corridor asset + multi-source lane/control prior layer across the full length
         raw_curbs = _fetch_tiles_parallel(pm_curb, 16, tiles_z16, "curb_face")
         raw_sw = _fetch_tiles_parallel(pm_sw, 16, tiles_z16, "back_sidewalk")
         raw_dwy = _fetch_tiles_parallel(pm_dwy, 16, tiles_z16, "driveway_sides")
@@ -716,6 +761,12 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
         raw_csigs = _fetch_tiles_parallel(pm_csig, min(14, pm_csig.max_zoom), tiles_z14, "county_signals")
         raw_stops = _fetch_tiles_parallel(pm_stop, min(14, pm_stop.max_zoom), tiles_z14, "ladot_stop_yield")
         raw_osm = _fetch_tiles_parallel(pm_osm, min(14, pm_osm.max_zoom), tiles_z14, "osm_control")
+        raw_meters = _fetch_tiles_parallel(pm_meters, min(14, pm_meters.max_zoom), tiles_z14, "ladot_meters")
+        raw_walkbike = _fetch_tiles_parallel(pm_walkbike, min(14, pm_walkbike.max_zoom), tiles_z14, "ladot_walkbike")
+        raw_adt = _fetch_tiles_parallel(pm_adt, min(14, pm_adt.max_zoom), tiles_z14, "lacity_adt")
+        raw_tmc = _fetch_tiles_parallel(pm_tmc, min(14, pm_tmc.max_zoom), tiles_z14, "lacity_tmc")
+        raw_speeds = _fetch_tiles_parallel(pm_speeds, min(14, pm_speeds.max_zoom), tiles_z14, "lacity_speeds")
+        raw_transit = _fetch_tiles_parallel(pm_transit, min(14, pm_transit.max_zoom), tiles_z14, "transit_routes")
 
         # Keep ALL tile pieces of curb_face & back_sidewalk within the corridor ribbon and stitch Z16 seams!
         curb_lines_ribbon = _ribbon_linestrings(raw_curbs, seg_grid, ribbon_ft)
@@ -730,6 +781,12 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
         signals_county = _dedup_by_key_and_corridor(raw_csigs, seg_grid, max_dist_ft=120.0, key_fields=("id", "src_id"))
         stops = _dedup_by_key_and_corridor(raw_stops, seg_grid, max_dist_ft=115.0, key_fields=("oid", "src_id", "id"))
         osm_ctrl = _dedup_by_key_and_corridor(raw_osm, seg_grid, max_dist_ft=110.0, key_fields=("id",))
+        meters_corr = _dedup_by_key_and_corridor(raw_meters, seg_grid, max_dist_ft=120.0, key_fields=("space", "src_id", "id"))
+        walkbike_corr = _dedup_by_key_and_corridor(raw_walkbike, seg_grid, max_dist_ft=160.0, key_fields=("src_id", "id"))
+        adt_corr = _dedup_by_key_and_corridor(raw_adt, seg_grid, max_dist_ft=180.0, key_fields=("src_id", "id"))
+        tmc_corr = _dedup_by_key_and_corridor(raw_tmc, seg_grid, max_dist_ft=180.0, key_fields=("src_id", "id"))
+        speeds_corr = _dedup_by_key_and_corridor(raw_speeds, seg_grid, max_dist_ft=180.0, key_fields=("src_id", "id"))
+        transit_corr = _dedup_by_key_and_corridor(raw_transit, seg_grid, max_dist_ft=120.0, key_fields=("src_id", "id"))
 
         ramp_pts_in = [
             {
@@ -772,12 +829,97 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
                 "lat": lat,
                 "e_ft": round_half(xy[0]),
                 "n_ft": round_half(xy[1]),
+                "_has_agency_signal": True,
+                "_agency_signal_source": source_label,
             })
 
         for i, s in enumerate(signals_ladot):
             _add_signal(s, "LADOT", i)
         for i, s in enumerate(signals_county):
             _add_signal(s, "LA County", i)
+
+        # Also discover ALL non-signal controlled intersections along the corridor
+        # (All-Way Stop, Two-Way Stop, Pedestrian Signal / HAWK, Yield, Roundabout, OSM-only Signal)
+        cl_meta_grid = _build_point_grid(
+            [((0.5 * (a[0] + b[0]), 0.5 * (a[1] + b[1])), (a, b, fn, ct)) for a, b, fn, ct in all_local_cl_meta],
+            cell_ft=250.0,
+        )
+        non_sig_clusters: list[tuple[tuple[float, float], list[dict[str, Any]]]] = []
+        for f in stops + osm_ctrl:
+            pts = _feature_coords_flat(f["geometry"])
+            if not pts:
+                continue
+            xy = wgs84_to_epsg2229(pts[0][0], pts[0][1])
+            if _min_dist_to_segments_grid(xy, seg_grid) > 95.0:
+                continue
+            # Snap each candidate to the corridor centerline FIRST so opposite corners of the same
+            # cross street and secondary carriageways of divided boulevards merge into ONE intersection!
+            gx, gy = int(math.floor(xy[0] / 300.0)), int(math.floor(xy[1] / 300.0))
+            proj_xy, best_d = xy, 1e9
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for a, b in seg_grid.get((gx + dx, gy + dy), ()):
+                        proj, d, _ = point_to_segment_projection(xy, a, b)
+                        if d < best_d:
+                            best_d, proj_xy = d, proj
+            if any(dist_ft(proj_xy, sxy) < 140.0 or dist_ft(xy, sxy) < 135.0 for sxy in sig_xy_seen):
+                continue
+            placed = False
+            for idx_c, (c_xy, items) in enumerate(non_sig_clusters):
+                if dist_ft(proj_xy, c_xy) <= 85.0:
+                    items.append(f)
+                    # Update running snapped centroid along the centerline
+                    n_it = len(items)
+                    non_sig_clusters[idx_c] = (
+                        ((c_xy[0] * (n_it - 1) + proj_xy[0]) / n_it, (c_xy[1] * (n_it - 1) + proj_xy[1]) / n_it),
+                        items,
+                    )
+                    placed = True
+                    break
+            if not placed:
+                non_sig_clusters.append((proj_xy, [f]))
+
+        for idx_ns, (c_xy, items) in enumerate(non_sig_clusters):
+            # Re-snap cluster centroid cleanly onto nearest corridor centerline segment
+            gx, gy = int(math.floor(c_xy[0] / 300.0)), int(math.floor(c_xy[1] / 300.0))
+            best_proj, best_d = c_xy, 1e9
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    for a, b in seg_grid.get((gx + dx, gy + dy), ()):
+                        proj, d, _ = point_to_segment_projection(c_xy, a, b)
+                        if d < best_d:
+                            best_d, best_proj = d, proj
+            cx_e, cy_n = best_proj
+            lon, lat = epsg2229_to_wgs84(cx_e, cy_n)
+            # Derive readable intersection name from LADOT stop/yield cross street or CAMS centerlines
+            cross_name = ""
+            for it_f in items:
+                pr = it_f.get("properties") or {}
+                st = str(pr.get("street") or "").strip()
+                cr = str(pr.get("cross") or "").strip()
+                for cand in (st, cr):
+                    if cand and not _matches_corridor_name(cand, cfg):
+                        cross_name = cand.upper()
+                        break
+                if cross_name:
+                    break
+            if not cross_name:
+                near_cl = _query_point_grid((cx_e, cy_n), cl_meta_grid, radius_ft=160.0, cell_ft=250.0)
+                for _mxy, (_a, _b, fn, _ct) in near_cl:
+                    if fn and not _matches_corridor_name(fn, cfg):
+                        cross_name = fn.upper()
+                        break
+            inter_name = f"{cfg['name'].upper()} / {cross_name}" if cross_name else f"{cfg['name'].upper()} Control #{idx_ns + 1}"
+            intersections.append({
+                "id": f"ctrl-{cfg['slug'][:3]}-{idx_ns + 1}",
+                "name": inter_name,
+                "lon": round(lon, 6),
+                "lat": round(lat, 6),
+                "e_ft": round_half(cx_e),
+                "n_ft": round_half(cy_n),
+                "_has_agency_signal": False,
+                "_agency_signal_source": "",
+            })
 
         # Sort intersections cleanly along the corridor (W->E or S->N)
         if cfg["sort_axis"] == "lat":
@@ -855,8 +997,16 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
         else:
             print(f"  {cfg['name']} Mapillary Street-Level CV skipped: {mly_res.get('reason')}")
 
-        # 2. REAL OVERHEAD AERIAL IMAGERY COMPUTER VISION (Curb-Bounded Road-Frame (s, n) on 100% of intersections)
-        #    Build a spatial grid over ribbon curbs so each intersection queries local curbs & main+cross centerlines in <1 ms
+        # 2. MULTI-SOURCE WEIGHTED INTERSECTION CONTROL & LANE CONFIGURATION FUSION + ROAD-FRAME Z20 AERIAL CV
+        from .aerial_cv import extract_intersection_legs
+        from .corridor_priors import (
+            CONTROL_SOURCE_WEIGHTS,
+            LANE_SOURCE_WEIGHTS,
+            build_leg_lane_prior,
+            classify_intersection_control,
+            fuse_leg_lane_config,
+        )
+
         curb_segs_xy: list[tuple[tuple[float, float], tuple[float, float]]] = []
         for f in curb_lines_ribbon:
             coords = (f.get("geometry") or {}).get("coordinates") or []
@@ -868,33 +1018,300 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
                     curb_segs_xy.append((pts_xy[i], pts_xy[i + 1]))
         curb_grid_aerial = _build_segment_grid(curb_segs_xy, cell_ft=300.0)
 
+        def _index_feats(flist: list[dict[str, Any]]) -> dict[tuple[int, int], list[tuple[tuple[float, float], Any]]]:
+            pts_out: list[tuple[tuple[float, float], Any]] = []
+            for f in flist:
+                pts = _feature_coords_flat(f.get("geometry") or {})
+                if not pts:
+                    continue
+                mid_pt = pts[len(pts) // 2]
+                xy = wgs84_to_epsg2229(mid_pt[0], mid_pt[1])
+                rec = dict(f)
+                rec["_xy"] = xy
+                pts_out.append((xy, rec))
+            return _build_point_grid(pts_out, cell_ft=250.0)
+
+        stops_grid = _index_feats(stops)
+        osm_grid = _index_feats(osm_ctrl)
+        ramps_grid = _index_feats(ramp_pts_in)
+        meters_grid = _index_feats(meters_corr)
+        walkbike_grid = _index_feats(walkbike_corr)
+        adt_grid = _index_feats(adt_corr)
+        tmc_grid = _index_feats(tmc_corr)
+        speeds_grid = _index_feats(speeds_corr)
+        transit_pts: list[tuple[tuple[float, float], Any]] = []
+        for tf in transit_corr:
+            for lon_t, lat_t in _feature_coords_flat(tf.get("geometry") or {})[::4]:
+                transit_pts.append((wgs84_to_epsg2229(lon_t, lat_t), tf))
+        transit_grid = _build_point_grid(transit_pts, cell_ft=250.0)
+
+        mly_sig_items: list[tuple[tuple[float, float], Any]] = []
+        mly_sign_items: list[tuple[tuple[float, float], Any]] = []
+        mly_arrow_items: list[tuple[tuple[float, float], Any]] = []
+        for mf in mly_cv_feats:
+            pts = _feature_coords_flat(mf.get("geometry") or {})
+            if not pts:
+                continue
+            xy = wgs84_to_epsg2229(pts[0][0], pts[0][1])
+            at = str((mf.get("properties") or {}).get("asset_type") or "")
+            rec = {"asset_type": at, "properties": mf.get("properties") or {}, "_xy": xy}
+            if at in ("traffic_signal_head", "pedestrian_signal_equipment", "traffic_signal_cabinet"):
+                mly_sig_items.append((xy, rec))
+            elif at == "mutcd_sign":
+                mly_sign_items.append((xy, rec))
+            elif at == "pavement_marking" and (mf.get("properties") or {}).get("symbol_type"):
+                mly_arrow_items.append((xy, rec))
+        mly_sig_grid = _build_point_grid(mly_sig_items, cell_ft=250.0)
+        mly_sign_grid = _build_point_grid(mly_sign_items, cell_ft=250.0)
+        mly_arrow_grid = _build_point_grid(mly_arrow_items, cell_ft=250.0)
+
         aerial_targets = list(intersections)
         all_inter_xy = [(float(it["e_ft"]), float(it["n_ft"])) for it in intersections]
 
-        def _scan_one_intersection(tgt: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+        def _parse_int_or_none(v: Any) -> int | None:
+            try:
+                return int(round(float(v))) if v not in (None, "") else None
+            except Exception:
+                return None
+
+        def _scan_one_intersection(tgt: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], list[dict[str, Any]]]:
             c_xy = (float(tgt["e_ft"]), float(tgt["n_ft"]))
             local_cl = _query_seg_grid_radius(c_xy, all_cl_grid, radius_ft=260.0, cell_ft=300.0)
             local_curbs = _query_seg_grid_radius(c_xy, curb_grid_aerial, radius_ft=320.0, cell_ft=300.0)
             neighbors = [xy for xy in all_inter_xy if 40.0 <= dist_ft(c_xy, xy) <= 420.0]
+
+            # Local corridor bearing for major-vs-minor leg discrimination
+            near_corr = _query_seg_grid_radius(c_xy, seg_grid, radius_ft=180.0, cell_ft=300.0)
+            corr_hdg = None
+            if near_corr:
+                a0, b0 = min(near_corr, key=lambda s: point_to_segment_projection(c_xy, s[0], s[1])[1])
+                corr_hdg = bearing_deg(a0, b0) % 180.0
+
+            legs = extract_intersection_legs(
+                c_xy[0],
+                c_xy[1],
+                local_cl,
+                local_curbs,
+                neighbor_intersections_xy=neighbors,
+                default_s_max_ft=185.0,
+            )
+
+            # Attach real LA County CAMS street name & functional Type to each leg
+            near_cl_meta = _query_point_grid(c_xy, cl_meta_grid, radius_ft=240.0, cell_ft=250.0)
+            for lg in legs:
+                probe = (lg["ox"] + lg["ux"] * 65.0, lg["oy"] + lg["uy"] * 65.0)
+                best_fn, best_ct, best_score = "", "", 1e9
+                for _mxy, (a, b, fn, ct) in near_cl_meta:
+                    _, d_p, _ = point_to_segment_projection(probe, a, b)
+                    ang_p = angle_diff_deg(lg["hdg"], bearing_deg(a, b), undirected=True)
+                    sc = d_p + ang_p * 0.8
+                    if d_p <= 38.0 and ang_p <= 28.0 and sc < best_score:
+                        best_score, best_fn, best_ct = sc, fn, ct
+                lg["street_name"] = best_fn
+                lg["street_class"] = best_ct
+
+            # 2A. Weighted Intersection Control Classification (GIS + Mapillary 3D CV)
+            near_stops = [obj for _xy, obj in _query_point_grid(c_xy, stops_grid, radius_ft=95.0)]
+            near_osm = [obj for _xy, obj in _query_point_grid(c_xy, osm_grid, radius_ft=85.0)]
+            near_mly_sigs = [obj for _xy, obj in _query_point_grid(c_xy, mly_sig_grid, radius_ft=75.0)]
+            near_mly_signs = [obj for _xy, obj in _query_point_grid(c_xy, mly_sign_grid, radius_ft=95.0)]
+
+            ctrl_info = classify_intersection_control(
+                c_xy,
+                legs,
+                has_agency_signal_gis=bool(tgt.get("_has_agency_signal", False)),
+                agency_signal_source=str(tgt.get("_agency_signal_source") or ""),
+                ladot_stop_yield_nearby=near_stops,
+                osm_controls_nearby=near_osm,
+                mapillary_signals_nearby=near_mly_sigs,
+                mapillary_signs_nearby=near_mly_signs,
+                corridor_bearing_deg=corr_hdg,
+            )
+
+            # 2B. Build weighted Per-Leg Lane Configuration Priors from ALL GIS + Street-CV sources
+            near_ramps = _query_point_grid(c_xy, ramps_grid, radius_ft=115.0)
+            near_meters = _query_point_grid(c_xy, meters_grid, radius_ft=210.0)
+            near_wb = _query_point_grid(c_xy, walkbike_grid, radius_ft=260.0)
+            near_adt = _query_point_grid(c_xy, adt_grid, radius_ft=320.0)
+            near_tmc = _query_point_grid(c_xy, tmc_grid, radius_ft=220.0)
+            near_spd = _query_point_grid(c_xy, speeds_grid, radius_ft=320.0)
+            near_tr = _query_point_grid(c_xy, transit_grid, radius_ft=190.0)
+            near_arrows = _query_point_grid(c_xy, mly_arrow_grid, radius_ft=190.0)
+            near_signs_wide = _query_point_grid(c_xy, mly_sign_grid, radius_ft=190.0)
+
+            leg_priors: list[dict[str, Any]] = []
+            for idx_l, lg in enumerate(legs):
+                ux, uy, rx, ry, ox, oy = lg["ux"], lg["uy"], lg["rx"], lg["ry"], lg["ox"], lg["oy"]
+                hw = float(lg["half_w"])
+                s_max_l = float(lg.get("s_max_ft", 185.0))
+                app_ctrl = ctrl_info["leg_controls"][idx_l] if idx_l < len(ctrl_info["leg_controls"]) else "free_flow"
+
+                # Curb ramps near left & right corners of this leg's crosswalk zone (s=15..85 ft)
+                has_rl = has_rr = False
+                for rxy, _ in near_ramps:
+                    s_r = (rxy[0] - ox) * ux + (rxy[1] - oy) * uy
+                    n_r = (rxy[0] - ox) * rx + (rxy[1] - oy) * ry
+                    if 12.0 <= s_r <= 88.0:
+                        if -(hw + 22.0) <= n_r <= -(hw - 16.0):
+                            has_rl = True
+                        if (hw - 16.0) <= n_r <= (hw + 22.0):
+                            has_rr = True
+
+                # Metered parking on left & right blockfaces along this leg (s=30..s_max)
+                m_left = m_right = 0
+                for mxy, _ in near_meters:
+                    s_m = (mxy[0] - ox) * ux + (mxy[1] - oy) * uy
+                    n_m = (mxy[0] - ox) * rx + (mxy[1] - oy) * ry
+                    if 25.0 <= s_m <= s_max_l:
+                        if -(hw + 18.0) <= n_m <= -(hw - 8.0):
+                            m_left += 1
+                        elif (hw - 8.0) <= n_m <= (hw + 18.0):
+                            m_right += 1
+
+                # Bikeway facility along this street
+                wb_fac = ""
+                st_low = lg.get("street_name", "").lower()
+                for _wxy, wobj in near_wb:
+                    pr = wobj.get("properties") or {}
+                    fac = str(pr.get("facility") or "")
+                    if fac and fac.lower() != "none":
+                        if not st_low or st_low.split()[0] in str(pr.get("street") or "").lower():
+                            wb_fac = fac
+                            break
+
+                # ADT & one-way split hint
+                adt_val = None
+                one_way_adt = False
+                for _axy, aobj in near_adt:
+                    pr = aobj.get("properties") or {}
+                    if st_low and st_low.split()[0] not in str(pr.get("location") or "").lower():
+                        continue
+                    adt_val = _parse_int_or_none(pr.get("adt"))
+                    v1 = _parse_int_or_none(pr.get("vol_nb_wb")) or 0
+                    v2 = _parse_int_or_none(pr.get("vol_sb_eb")) or 0
+                    if (v1 > 1000 and v2 == 0) or (v2 > 1000 and v1 == 0):
+                        one_way_adt = True
+                    break
+
+                # TMC left-turn volume on this approach direction
+                tmc_lt = None
+                for _txy, tobj in near_tmc:
+                    pr = tobj.get("properties") or {}
+                    # Approaching traffic travels opposite to outgoing leg hdg
+                    app_hdg = (lg["hdg"] + 180.0) % 360.0
+                    key_dir = "nb" if (app_hdg >= 315 or app_hdg < 45) else ("eb" if app_hdg < 135 else ("sb" if app_hdg < 225 else "wb"))
+                    raw_vol = str(pr.get(key_dir) or "")
+                    if "/" in raw_vol:
+                        tmc_lt = _parse_int_or_none(raw_vol.split("/")[0])
+                        break
+
+                # Posted speed
+                spd_val = None
+                for _sxy, sobj in near_spd:
+                    pr = sobj.get("properties") or {}
+                    if st_low and st_low.split()[0] not in str(pr.get("street") or "").lower():
+                        continue
+                    spd_val = _parse_int_or_none(pr.get("posted"))
+                    break
+
+                # Transit route running along this leg
+                has_tr = False
+                for txy, _ in near_tr:
+                    s_t = (txy[0] - ox) * ux + (txy[1] - oy) * uy
+                    n_t = abs((txy[0] - ox) * rx + (txy[1] - oy) * ry)
+                    if 25.0 <= s_t <= s_max_l and n_t <= hw + 12.0:
+                        has_tr = True
+                        break
+
+                # Mapillary 3D pavement arrows & signs inside this leg corridor
+                leg_arrows: list[str] = []
+                for axy, aobj in near_arrows:
+                    s_a = (axy[0] - ox) * ux + (axy[1] - oy) * uy
+                    n_a = abs((axy[0] - ox) * rx + (axy[1] - oy) * ry)
+                    if 20.0 <= s_a <= s_max_l and n_a <= hw + 10.0:
+                        leg_arrows.append(str((aobj.get("properties") or {}).get("symbol_type") or ""))
+
+                leg_signs: list[str] = []
+                for sxy, sobj in near_signs_wide:
+                    s_s = (sxy[0] - ox) * ux + (sxy[1] - oy) * uy
+                    n_s = abs((sxy[0] - ox) * rx + (sxy[1] - oy) * ry)
+                    if 15.0 <= s_s <= s_max_l and n_s <= hw + 22.0:
+                        leg_signs.append(str((sobj.get("properties") or {}).get("mutcd_code") or ""))
+
+                leg_priors.append(
+                    build_leg_lane_prior(
+                        lg,
+                        approach_control=app_ctrl,
+                        intersection_control=ctrl_info["control_type"],
+                        street_class=lg.get("street_class", ""),
+                        street_name=lg.get("street_name", ""),
+                        has_ramp_left=has_rl,
+                        has_ramp_right=has_rr,
+                        metered_left=m_left >= 2,
+                        metered_right=m_right >= 2,
+                        walkbike_facility=wb_fac,
+                        adt_total=adt_val,
+                        adt_one_way_hint=one_way_adt,
+                        tmc_left_vol=tmc_lt,
+                        posted_speed_mph=spd_val,
+                        has_transit_route=has_tr,
+                        mapillary_arrows=leg_arrows,
+                        mapillary_sign_codes=leg_signs,
+                    )
+                )
+
+            # 2C. Run Prior-Guided Curb-Bounded Road-Frame Z20 Aerial CV
             ares = extract_aerial_cv_assets(
                 tgt["lon"],
                 tgt["lat"],
                 all_centerline_segs_xy=local_cl,
                 curb_segs_xy=local_curbs,
                 neighbor_intersections_xy=neighbors,
+                precomputed_legs=legs,
+                leg_priors=leg_priors,
                 radius_ft=215.0,
                 z=20,
             )
-            return tgt, ares
+
+            # 2D. Fuse Prior vs. Aerial Image Reading per leg & update aerial control corroboration
+            dets = ares.get("leg_detections") or []
+            fused_legs: list[dict[str, Any]] = []
+            corrob_hits = 0
+            corrob_expected = 0
+            for idx_l, pr in enumerate(leg_priors):
+                det = dets[idx_l] if idx_l < len(dets) else {"crosswalk": None, "stop_bar": None, "dycl": None, "lane_lines": []}
+                fused_legs.append(fuse_leg_lane_config(pr, det))
+                if pr["expected_stop_bar_weight"] >= 0.70 or pr["expected_crosswalk_weight"] >= 0.70:
+                    corrob_expected += 1
+                    if det.get("stop_bar") is not None or det.get("crosswalk") is not None:
+                        corrob_hits += 1
+            aerial_corrob = round(
+                CONTROL_SOURCE_WEIGHTS["aerial_z20_cv"] * (corrob_hits / max(1, corrob_expected)),
+                2,
+            ) if corrob_expected > 0 else 0.0
+            ctrl_info["source_scores"]["aerial_cv_weighted_score"] = aerial_corrob
+            return tgt, ares, ctrl_info, fused_legs
 
         aerial_cw_feats: list[dict[str, Any]] = []
         aerial_mk_feats: list[dict[str, Any]] = []
         aerial_rc_feats: list[dict[str, Any]] = []
         aerial_tiles_total = 0
         aerial_legs_total = 0
+        control_type_counter = Counter()
         if aerial_targets:
-            with ThreadPoolExecutor(max_workers=6) as pool:
-                for tgt, ares in pool.map(_scan_one_intersection, aerial_targets):
+            with ThreadPoolExecutor(max_workers=8) as pool:
+                for tgt, ares, ctrl_info, fused_legs in pool.map(_scan_one_intersection, aerial_targets):
+                    tgt["control_type"] = ctrl_info["control_type"]
+                    tgt["control_label"] = ctrl_info["control_label"]
+                    tgt["standard_ref"] = ctrl_info["standard_ref"]
+                    tgt["fused_confidence"] = ctrl_info["fused_confidence"]
+                    tgt["source_scores"] = ctrl_info["source_scores"]
+                    tgt["discrepancies"] = ctrl_info["discrepancies"]
+                    tgt["lane_configurations"] = fused_legs
+                    tgt.pop("_has_agency_signal", None)
+                    tgt.pop("_agency_signal_source", None)
+                    control_type_counter[ctrl_info["control_type"]] += 1
+
                     if not ares.get("available"):
                         continue
                     aerial_tiles_total += int(ares.get("tiles_loaded", 0))
@@ -923,8 +1340,8 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
             "curb_color": len(aerial_rc_feats),
         })
         print(
-            f"  {cfg['name']} OpenCV Z20 Road-Frame Aerial CV: {len(aerial_targets)}/{len(intersections)} intersections "
-            f"({aerial_legs_total} legs, {aerial_tiles_total} Z20 tiles) -> {dict(aerial_counts)}"
+            f"  {cfg['name']} Weighted Control + Road-Frame Z20 CV: {len(aerial_targets)}/{len(intersections)} intersections "
+            f"({dict(control_type_counter)}, {aerial_legs_total} legs, {aerial_tiles_total} Z20 tiles) -> {dict(aerial_counts)}"
         )
 
         # RUN THE FULL LADOT CAD OVERHAUL FUSING MUNICIPAL GIS + MAPILLARY STREET-LEVEL CV + OPENCV AERIAL CV!
@@ -962,12 +1379,13 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
 
         result = run_pipeline(bundle, title=f"{cfg['name']} — Full LA Corridor Imagery CV + LADOT CAD Overhaul")
 
-        # Identify featured default intersection (closest signal to cfg["focus_center"])
+        # Identify featured default intersection (closest signalized intersection to cfg["focus_center"])
         fx, fy = wgs84_to_epsg2229(cfg["focus_center"][0], cfg["focus_center"][1])
         focus_signal_name = cfg["focus_name"]
         default_inter_id = None
         if intersections:
-            best_int = min(intersections, key=lambda s: dist_ft((s["e_ft"], s["n_ft"]), (fx, fy)))
+            sig_only = [it for it in intersections if it.get("control_type") == "signalized"] or intersections
+            best_int = min(sig_only, key=lambda s: dist_ft((s["e_ft"], s["n_ft"]), (fx, fy)))
             fx, fy = best_int["e_ft"], best_int["n_ft"]
             focus_signal_name = f"{cfg['name']} — {best_int['name']}"
             default_inter_id = best_int["id"]
@@ -1012,9 +1430,9 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
         focus_assets = _filter_assets_near_point(result["assets"], fx, fy, 360.0)
         focus_bl = export_blocklab_transfer(focus_assets or result["assets"][:250], title=focus_signal_name)
 
-        # Compact full-corridor GeoJSON + 22-invariant Inspector audit
+        # Compact full-corridor GeoJSON + 28-invariant Inspector audit (including control & lane topology!)
         compact_geo = _compact_geojson(result["geojson"])
-        insp_audit = audit_geojson(compact_geo, label=cfg["slug"])
+        insp_audit = audit_geojson(compact_geo, label=cfg["slug"], intersection_controls=intersections)
 
         # Overview GeoJSON (centerlines + signals)
         overview_feats: list[dict[str, Any]] = []
@@ -1041,8 +1459,24 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
             "default_intersection_id": default_inter_id,
             "default_center_lonlat": [round(epsg2229_to_wgs84(fx, fy)[0], 6), round(epsg2229_to_wgs84(fx, fy)[1], 6)],
             "default_center_epsg2229_ft": [round_half(fx), round_half(fy)],
-            "data_source": "Mapillary Street-Level Imagery 3D CV + OpenCV Z20 Road-Frame Aerial CV + LA BOE / NavigateLA / LADOT GIS",
+            "data_source": "Weighted Multi-Source Fusion: LA BOE / NavigateLA / LADOT GIS + Mapillary 3D CV + OpenCV Z20 Road-Frame Aerial CV",
             "cad_standard": "LADOT CAD Standards (Feb 2005 Plates 8–16) · 0.5 ft rounding",
+            "source_weights": {
+                "intersection_control": dict(CONTROL_SOURCE_WEIGHTS),
+                "lane_configuration": dict(LANE_SOURCE_WEIGHTS),
+            },
+            "intersection_control_summary": {
+                "controlled_intersections_total": len(intersections),
+                "by_control_type": dict(sorted(control_type_counter.items())),
+                "prior_gis_layers_fused": {
+                    "ladot_parking_meters": len(meters_corr),
+                    "ladot_walkbike_records": len(walkbike_corr),
+                    "ladot_adt_counts": len(adt_corr),
+                    "ladot_tmc_turning_counts": len(tmc_corr),
+                    "ladot_speed_surveys": len(speeds_corr),
+                    "transit_routes": len(transit_corr),
+                },
+            },
             "imagery_cv_summary": {
                 "mapillary_streetview_photos_indexed": int(mly_res.get("photo_count", 0)),
                 "mapillary_3d_cv_features": int(mly_res.get("total_cv_features", 0)),
@@ -1130,4 +1564,15 @@ def generate_la_corridors_poc(out_root: Path | None = None) -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    generate_la_corridors_poc()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Generate LA corridor CAD basemaps with multi-source control & lane fusion.")
+    parser.add_argument(
+        "--corridors",
+        type=str,
+        default="",
+        help="Optional comma-separated corridor slugs to regenerate (e.g. cesar-chavez-ave).",
+    )
+    args = parser.parse_args()
+    slugs = {s.strip() for s in args.corridors.split(",") if s.strip()} or None
+    generate_la_corridors_poc(only_slugs=slugs)
