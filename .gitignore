@@ -54,3 +54,5 @@ public/vendor/atlas/
 /data/illustrations/section-flagships/
 /data/illustrations/guidance.json
 /artifacts/illustrations/
+
+/.embedding-cache/
