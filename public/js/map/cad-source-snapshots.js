@@ -1,15 +1,13 @@
-/** Verified immutable export mirrors for the published 2026-11-30 map snapshot.
- * Evidence: StreetDesignStudio/streetdesign-map-data/data/snapshot-20261130.json.
- * All 71 manifest file sizes/Git blob IDs matched gh-pages commit below on 2026-12-02.
+/** Verified immutable export mirrors for the published 2026-12-05 map snapshot.
+ * Evidence: StreetDesignStudio/streetdesign-map-data/data/snapshot-20261205.json.
+ * Preserves all 43 prior 2026-11-30 archives plus 6 new SoCal 2021+ traffic count & 85th-percentile speed archives (49 PMTiles, 28 street layers).
  * Only a URL, SHA-256 and byte-size match may opt into this edition; future catalogs stay live.
  */
-export const MAP_SNAPSHOT_COMMIT = '05d87c7dad40506b93857e9af09e5619356aeb9b';
+export const MAP_SNAPSHOT_COMMIT = 'a554845a419f7c529f5c6e1f1825550bf28e3dc0';
 const PAGE_ROOT = 'https://streetdesignstudio.github.io/streetdesign-map-data/';
 const RAW_ROOT = 'https://raw.githubusercontent.com/StreetDesignStudio/streetdesign-map-data/' + MAP_SNAPSHOT_COMMIT + '/';
-// Complete parsed IDX, recursively key-sorted; arrays retain order. The live index matched
-// data/reference/map/street-layer-snapshot-20261130.json exactly on 2026-12-02 (22 entries).
-export const STREET_CATALOG_SHA256 = '50dbfc494b63c9a67d9dd1d044fedbdaa04e279484227605168f242171ec549a';
-const STREET_CATALOG_EDITION = Object.freeze({catalogSha256:STREET_CATALOG_SHA256,commit:MAP_SNAPSHOT_COMMIT,date:'2026-11-30'});
+export const STREET_CATALOG_SHA256 = 'b4f89be8520f10a5948cd01584c4b16f4cf5ddf24581a52ebcd83687e9c8759d';
+const STREET_CATALOG_EDITION = Object.freeze({catalogSha256:STREET_CATALOG_SHA256,commit:MAP_SNAPSHOT_COMMIT,date:'2026-12-05'});
 const RECORDS = {
   "data/basemap/2026-11-30/alley_sidewalk_areas.pmtiles": {
     "bytes": 2993599,
@@ -186,6 +184,11 @@ const RECORDS = {
     "sha256": "bd7c0c4a814fcd47e479b900aebf7342d9a91a3d710dcbb2dc7edb09020f9e7b",
     "gitBlobSha": "2f5bdea870078ecc987d29c351837264f573739e"
   },
+  "data/layers/sandiego_city_adt.pmtiles": {
+    "bytes": 684696,
+    "sha256": "4f150eb27bb5aa8ff8002ce91bca5f240014ac7ad4da8dc432d576ed43e9a73e",
+    "gitBlobSha": "f50f750914d27c3ac7e7ec5b493006c31abe63b8"
+  },
   "data/layers/smgov_meters.pmtiles": {
     "bytes": 374445,
     "sha256": "f8b95936e09fb9003e32a53a0ddbfc95a7028ae3b4296a9c4d8ceef5aa0f081b",
@@ -195,6 +198,31 @@ const RECORDS = {
     "bytes": 534639,
     "sha256": "6b02ecfc5b1ed70403d04003e29d3441ab39929a7ef7a1b9b6f1026d9fb06630",
     "gitBlobSha": "2d5ff2d947c4a3b01843e995605c5cf280823687"
+  },
+  "data/layers/socal_caltrans_aadt.pmtiles": {
+    "bytes": 2688827,
+    "sha256": "0eb5206929b7fd29d9ccf3c72152e362e9d07fda5afb782d12177fc0f5e65250",
+    "gitBlobSha": "8357e9ab54344fc4b413e892e663e9e0bae64cbb"
+  },
+  "data/layers/socal_caltrans_ramp_adt.pmtiles": {
+    "bytes": 1617418,
+    "sha256": "5a863b6064ef23191e726e4c2189961aaa4161c591e5dd999cc04868df57afd8",
+    "gitBlobSha": "d460b83805b2665491e9e59e744047a1888c1f3b"
+  },
+  "data/layers/socal_caltrans_truck_aadt.pmtiles": {
+    "bytes": 1182873,
+    "sha256": "3066c51039b7863a71a31a77546a8a1a8ffb75a0a77886ee71c6436ed77cda2f",
+    "gitBlobSha": "0f4b5b59910cb598610611ee13eb395b234d0d35"
+  },
+  "data/layers/socal_report_adt.pmtiles": {
+    "bytes": 481912,
+    "sha256": "f047db61d38bcfe2d885c66abd260503c53bf41310ddf97e7121a3e212deacfd",
+    "gitBlobSha": "f1ec787b75767e99e25e9a3d107559503b35d19a"
+  },
+  "data/layers/socal_report_speeds_85th.pmtiles": {
+    "bytes": 688043,
+    "sha256": "f87d9e2bca6a5b0e71492cc5d0faf66ba3dcc1c883d9cc49b2cc587aa0093874",
+    "gitBlobSha": "7403cc50732817ef142c743c0c957aeb66462a20"
   },
   "data/layers/speed_surveys.pmtiles": {
     "bytes": 80131,
@@ -235,7 +263,7 @@ export function resolveExportArchive(tileSpec) {
   const path = url.href.slice(PAGE_ROOT.length), record = RECORDS[path];
   if (!record || tileSpec.sha256 !== record.sha256 || tileSpec.bytes !== record.bytes) return unchanged;
   return {url:RAW_ROOT + path, originalUrl:url.href,
-    snapshot:{date:'2026-11-30',commit:MAP_SNAPSHOT_COMMIT,sha256:record.sha256,gitBlobSha:record.gitBlobSha,bytes:record.bytes,
+    snapshot:{date:'2026-12-05',commit:MAP_SNAPSHOT_COMMIT,sha256:record.sha256,gitBlobSha:record.gitBlobSha,bytes:record.bytes,
       ...(tileSpec.catalogSha256?{catalogSha256:tileSpec.catalogSha256}:{})}};
 }
 
@@ -245,7 +273,6 @@ function canonicalMetadata(value) {
   return JSON.stringify(value);
 }
 
-/** Recognize only the complete published index edition; any changed metadata stays live. */
 export async function recognizeStreetCatalog(index) {
   if(!index||typeof index!=='object'||Array.isArray(index)||!globalThis.crypto?.subtle)return null;
   try{
@@ -255,7 +282,6 @@ export async function recognizeStreetCatalog(index) {
   }catch{return null;}
 }
 
-/** Add file proofs only after recognition. Keeping this synchronous preserves map-control APIs. */
 export function snapshotStreetTile(tileSpec,edition) {
   if(edition!==STREET_CATALOG_EDITION)return tileSpec;
   const url=new URL(tileSpec.url);

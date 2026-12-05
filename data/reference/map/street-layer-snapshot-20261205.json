@@ -1,0 +1,3677 @@
+{
+  "schema": "sds.street-layer-snapshot.v1",
+  "snapshotDate": "2026-12-05",
+  "publishedDataCommit": "a554845a419f7c529f5c6e1f1825550bf28e3dc0",
+  "registry": {
+    "version": 1,
+    "since": "2021-01-01",
+    "rules": {
+      "observed": "Counts, surveys and photos: every record dated 2021-01-01 or later; older or undated records are dropped.",
+      "inventory": "Current agency inventories and rules: kept when the agency's last update is 2021 or later; where the agency publishes no update date, the download date shows instead."
+    },
+    "groups": [
+      {
+        "id": "volumes",
+        "title": "Traffic volumes",
+        "color": "#00574A"
+      },
+      {
+        "id": "tmc",
+        "title": "Turning movement counts",
+        "color": "#00242E"
+      },
+      {
+        "id": "speeds",
+        "title": "85th percentile speeds",
+        "color": "#FF6622"
+      },
+      {
+        "id": "active",
+        "title": "Walk and bike counts",
+        "color": "#1B795A"
+      },
+      {
+        "id": "control",
+        "title": "Intersection control",
+        "color": "#B0322C"
+      },
+      {
+        "id": "transit",
+        "title": "Transit",
+        "color": "#7A4FA0"
+      },
+      {
+        "id": "parking",
+        "title": "Parking",
+        "color": "#568CBB"
+      }
+    ],
+    "layers": [
+      {
+        "id": "caltrans_aadt",
+        "group": "volumes",
+        "title": "State highway AADT (Caltrans)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "Caltrans Traffic Census, Traffic Volumes AADT",
+          "agency": "Caltrans",
+          "url": "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/Traffic_AADT/FeatureServer/0",
+          "license": "Public, State of California"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/Traffic_AADT/FeatureServer/0",
+          "where": "CNTY='LA'"
+        },
+        "date": {
+          "fixed": "2023"
+        },
+        "map": {
+          "route": "RTE",
+          "pm": "PM",
+          "desc": "DESCRIPTION",
+          "aadt_back": "BACK_AADT",
+          "aadt_ahead": "AHEAD_AADT",
+          "peak_hour_back": "BACK_PEAK_HOUR",
+          "peak_hour_ahead": "AHEAD_PEAK_HOUR",
+          "peak_month_back": "BACK_PEAK_MADT",
+          "peak_month_ahead": "AHEAD_PEAK_MADT"
+        },
+        "hook": "caltrans_aadt",
+        "style": {
+          "metric": "aadt",
+          "stops": [
+            [
+              0,
+              3
+            ],
+            [
+              50000,
+              5
+            ],
+            [
+              300000,
+              9
+            ]
+          ],
+          "label": "{aadt_k}"
+        },
+        "card": {
+          "title": "Route {route} at PM {pm}",
+          "sub": "{desc}",
+          "fields": [
+            [
+              "AADT, back leg",
+              "aadt_back",
+              "num"
+            ],
+            [
+              "AADT, ahead leg",
+              "aadt_ahead",
+              "num"
+            ],
+            [
+              "Peak hour, back / ahead",
+              "peak_hour",
+              "text"
+            ],
+            [
+              "Peak month ADT, back / ahead",
+              "peak_month",
+              "text"
+            ],
+            [
+              "Count year",
+              "year",
+              "text"
+            ]
+          ],
+          "note": "Annual average daily traffic, both directions. Back leg is usually south or west of the point, ahead leg north or east. No weekday or weekend split is published."
+        }
+      },
+      {
+        "id": "lacounty_adt",
+        "group": "volumes",
+        "title": "County traffic counts (LA County Public Works)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "LA County Traffic Count (PW Open Data)",
+          "agency": "LA County Public Works",
+          "url": "https://dpw.gis.lacounty.gov/dpw/rest/services/PW_Open_Data/MapServer/59",
+          "license": "LA County open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://dpw.gis.lacounty.gov/dpw/rest/services/PW_Open_Data/MapServer/59",
+          "where": "1=1"
+        },
+        "hook": "lacounty_adt",
+        "style": {
+          "metric": "adt",
+          "stops": [
+            [
+              0,
+              3
+            ],
+            [
+              10000,
+              5
+            ],
+            [
+              60000,
+              9
+            ]
+          ],
+          "label": "{adt_k}"
+        },
+        "card": {
+          "title": "{street}",
+          "sub": "{location}",
+          "fields": [
+            [
+              "24-hour ADT",
+              "adt",
+              "num"
+            ],
+            [
+              "Weekday or weekend",
+              "daytype",
+              "text"
+            ],
+            [
+              "AM peak",
+              "am_peak",
+              "num"
+            ],
+            [
+              "PM peak",
+              "pm_peak",
+              "num"
+            ],
+            [
+              "Count date",
+              "date",
+              "text"
+            ]
+          ],
+          "note": "24-hour count on the date shown; not seasonally adjusted."
+        }
+      },
+      {
+        "id": "glendale_adt",
+        "group": "volumes",
+        "title": "Glendale ADT, 2024 existing",
+        "kind": "observed",
+        "geom": "line",
+        "source": {
+          "name": "Glendale ADT Segments (existing 2024 column only)",
+          "agency": "City of Glendale (consultant-published)",
+          "url": "https://services.arcgis.com/4qIOeADCgonipFEW/arcgis/rest/services/Glendale_ADT_Segments/FeatureServer/15",
+          "license": "Public ArcGIS layer"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://services.arcgis.com/4qIOeADCgonipFEW/arcgis/rest/services/Glendale_ADT_Segments/FeatureServer/15",
+          "where": "1=1"
+        },
+        "date": {
+          "fixed": "2024"
+        },
+        "map": {
+          "street": "Corridor",
+          "from": "From_",
+          "to": "To_",
+          "class": "Class",
+          "adt": "Existing2024"
+        },
+        "style": {
+          "metric": "adt",
+          "stops": [
+            [
+              0,
+              1.5
+            ],
+            [
+              10000,
+              3
+            ],
+            [
+              40000,
+              6
+            ]
+          ],
+          "label": "{adt_k}"
+        },
+        "card": {
+          "title": "{street}",
+          "sub": "{from} to {to}",
+          "fields": [
+            [
+              "ADT, 2024",
+              "adt",
+              "num"
+            ],
+            [
+              "Street class",
+              "class",
+              "text"
+            ]
+          ],
+          "note": "Existing 2024 daily volume. The layer's 2034 and 2045 forecasts are left out."
+        }
+      },
+      {
+        "id": "lacity_adt",
+        "group": "volumes",
+        "title": "City of LA 24-hour counts (LADOT)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "LADOT Traffic Data (NavigateLA count reports)",
+          "agency": "LADOT",
+          "url": "https://navigatela.lacity.org/navigatela/",
+          "license": "City of Los Angeles public records"
+        },
+        "hook": "lacity_adt",
+        "style": {
+          "metric": "adt",
+          "stops": [
+            [
+              0,
+              3
+            ],
+            [
+              10000,
+              5
+            ],
+            [
+              50000,
+              9
+            ]
+          ],
+          "label": "{adt_k}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "{intersection}",
+          "fields": [
+            [
+              "24-hour volume, both directions",
+              "adt",
+              "num"
+            ],
+            [
+              "NB or WB / SB or EB",
+              "dirs",
+              "text"
+            ],
+            [
+              "Counted street",
+              "direction",
+              "text"
+            ],
+            [
+              "AM peak hour",
+              "am_peak",
+              "text"
+            ],
+            [
+              "PM peak hour",
+              "pm_peak",
+              "text"
+            ],
+            [
+              "Day",
+              "daytype",
+              "text"
+            ],
+            [
+              "Count date",
+              "date",
+              "text"
+            ]
+          ],
+          "pdf": "pdf",
+          "note": "One 24-hour machine count on the date shown; not seasonally adjusted."
+        }
+      },
+      {
+        "id": "lacity_tmc",
+        "group": "tmc",
+        "title": "City of LA turning movement counts (LADOT)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "LADOT Traffic Data (NavigateLA count reports)",
+          "agency": "LADOT",
+          "url": "https://navigatela.lacity.org/navigatela/",
+          "license": "City of Los Angeles public records"
+        },
+        "hook": "lacity_tmc",
+        "style": {
+          "metric": "total",
+          "stops": [
+            [
+              0,
+              4
+            ],
+            [
+              8000,
+              6
+            ],
+            [
+              25000,
+              10
+            ]
+          ],
+          "label": "{total_k}"
+        },
+        "card": {
+          "title": "{ns_street} and {ew_street}",
+          "sub": "Turning movement count, {hours}",
+          "tmc": true,
+          "fields": [
+            [
+              "Vehicles entering, all count hours",
+              "total",
+              "num"
+            ],
+            [
+              "AM peak hour",
+              "am_peak",
+              "text"
+            ],
+            [
+              "PM peak hour",
+              "pm_peak",
+              "text"
+            ],
+            [
+              "Pedestrian crossings",
+              "peds",
+              "num"
+            ],
+            [
+              "Bikes",
+              "bikes",
+              "num"
+            ],
+            [
+              "Day",
+              "daytype",
+              "text"
+            ],
+            [
+              "Count date",
+              "date",
+              "text"
+            ]
+          ],
+          "pdf": "pdf"
+        }
+      },
+      {
+        "id": "speed_surveys",
+        "group": "speeds",
+        "title": "85th percentile speeds (E&TS reports)",
+        "kind": "observed",
+        "geom": "line",
+        "source": {
+          "name": "City Engineering and Traffic Survey reports",
+          "agency": "Each city (listed per record)",
+          "url": "data/sources/speed_surveys.json",
+          "license": "Public records"
+        },
+        "hook": "speed_surveys",
+        "style": {
+          "metric": "p85",
+          "stops": [
+            [
+              20,
+              2
+            ],
+            [
+              35,
+              3.5
+            ],
+            [
+              55,
+              6
+            ]
+          ],
+          "label": "{p85} mph"
+        },
+        "card": {
+          "title": "{street}",
+          "sub": "{from} to {to}",
+          "fields": [
+            [
+              "85th percentile",
+              "p85",
+              "mph"
+            ],
+            [
+              "50th percentile",
+              "p50",
+              "mph"
+            ],
+            [
+              "Posted limit",
+              "posted",
+              "mph"
+            ],
+            [
+              "Daily volume",
+              "adt",
+              "num"
+            ],
+            [
+              "Survey",
+              "report",
+              "text"
+            ],
+            [
+              "Year",
+              "year",
+              "text"
+            ]
+          ],
+          "note": "Read from the report's summary table; page {page}. Location matched by street and limits ({how})."
+        }
+      },
+      {
+        "id": "lacity_speeds",
+        "group": "speeds",
+        "title": "City of LA speed studies (LADOT)",
+        "kind": "observed",
+        "geom": "line",
+        "source": {
+          "name": "LADOT Traffic Data (NavigateLA count reports)",
+          "agency": "LADOT",
+          "url": "https://navigatela.lacity.org/navigatela/",
+          "license": "City of Los Angeles public records"
+        },
+        "hook": "lacity_speeds",
+        "style": {
+          "metric": "p85",
+          "stops": [
+            [
+              20,
+              2
+            ],
+            [
+              35,
+              3.5
+            ],
+            [
+              55,
+              6
+            ]
+          ],
+          "label": "{p85} mph"
+        },
+        "card": {
+          "title": "{street} {at}",
+          "sub": "{segment}",
+          "fields": [
+            [
+              "85th percentile",
+              "p85",
+              "mph"
+            ],
+            [
+              "Average speed",
+              "avg",
+              "mph"
+            ],
+            [
+              "Posted limit",
+              "posted",
+              "mph"
+            ],
+            [
+              "24-hour volume, this lane",
+              "volume",
+              "num"
+            ],
+            [
+              "Day",
+              "daytype",
+              "text"
+            ],
+            [
+              "Study date",
+              "date",
+              "text"
+            ]
+          ],
+          "pdf": "pdf",
+          "note": "24-hour radar study of one lane and direction, applied to the whole segment between arterials (block where no arterial is near)."
+        }
+      },
+      {
+        "id": "ladot_walkbike",
+        "group": "active",
+        "title": "LADOT Walk & Bike Count",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "LADOT Walk & Bike Count 2021, 2023, 2025",
+          "agency": "LADOT",
+          "url": "https://data.lacity.org/d/hiwe-xzrt",
+          "license": "Los Angeles Open Data"
+        },
+        "hook": "ladot_walkbike",
+        "style": {
+          "metric": "total",
+          "stops": [
+            [
+              0,
+              4
+            ],
+            [
+              1000,
+              6
+            ],
+            [
+              8000,
+              11
+            ]
+          ],
+          "label": "{total}"
+        },
+        "card": {
+          "title": "{street}",
+          "sub": "{from} to {to}",
+          "fields": [
+            [
+              "Walking, weekday",
+              "ped_weekday",
+              "num"
+            ],
+            [
+              "Walking, weekend",
+              "ped_weekend",
+              "num"
+            ],
+            [
+              "Biking, weekday",
+              "bike_weekday",
+              "num"
+            ],
+            [
+              "Biking, weekend",
+              "bike_weekend",
+              "num"
+            ],
+            [
+              "Scooter, weekday / weekend",
+              "scooter",
+              "text"
+            ],
+            [
+              "Facility",
+              "facility",
+              "text"
+            ],
+            [
+              "Count year",
+              "year",
+              "text"
+            ]
+          ],
+          "note": "Fall count over the count periods of one weekday and one weekend day. Location matched by street and limits ({how})."
+        }
+      },
+      {
+        "id": "osm_control",
+        "group": "control",
+        "title": "Signals, stops and yields, countywide (OpenStreetMap)",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "OpenStreetMap highway=traffic_signals, stop, give_way, mini_roundabout",
+          "agency": "OpenStreetMap contributors",
+          "url": "https://www.openstreetmap.org/",
+          "license": "ODbL"
+        },
+        "hook": "osm_control",
+        "style": {
+          "minzoom": 11,
+          "stops": [
+            [
+              0,
+              3.5
+            ]
+          ],
+          "colorBy": "control",
+          "colors": {
+            "Signal": "#B0322C",
+            "Pedestrian signal": "#FF6622",
+            "Flashing or emergency signal": "#E89A3C",
+            "All-way stop": "#00242E",
+            "Stop": "#5B7278",
+            "Yield": "#C9A227",
+            "Mini roundabout": "#1B795A"
+          }
+        },
+        "card": {
+          "title": "{control}",
+          "sub": "OpenStreetMap node {osm_id}",
+          "fields": [
+            [
+              "Applies to direction",
+              "direction",
+              "text"
+            ],
+            [
+              "Map date",
+              "date",
+              "text"
+            ]
+          ],
+          "note": "Mapped by volunteers; a stop is tagged where it applies, an all-way stop where every approach stops."
+        }
+      },
+      {
+        "id": "ladot_signals",
+        "group": "control",
+        "title": "Traffic signals, City of LA (LADOT)",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "LADOT Signal Locations",
+          "agency": "LADOT",
+          "url": "https://maps.lacity.org/lahub/rest/services/LADOT/MapServer/30",
+          "license": "City of Los Angeles open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://maps.lacity.org/lahub/rest/services/LADOT/MapServer/30",
+          "where": "1=1"
+        },
+        "date": {
+          "live": true
+        },
+        "map": {
+          "sid": "ID",
+          "st1": "ST1",
+          "st2": "ST2",
+          "st3": "ST3"
+        },
+        "hook": "ladot_signals",
+        "style": {
+          "minzoom": 11,
+          "stops": [
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        "card": {
+          "title": "{name}",
+          "sub": "Signal {sid}",
+          "fields": [
+            [
+              "List date",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "ladot_stop_yield",
+        "group": "control",
+        "title": "Stop and yield signs, City of LA (LADOT)",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "LADOT Stop and Yield Signs",
+          "agency": "LADOT",
+          "url": "https://maps.lacity.org/lahub/rest/services/LADOT/MapServer/19",
+          "license": "City of Los Angeles open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://maps.lacity.org/lahub/rest/services/LADOT/MapServer/19",
+          "where": "1=1"
+        },
+        "date": {
+          "live": true
+        },
+        "map": {
+          "oid": "OBJECTID",
+          "sign_type": "SIGN_TYPE",
+          "facing": "FACE_DIREC",
+          "tooltip": "TOOLTIP"
+        },
+        "hook": "ladot_stop_yield",
+        "style": {
+          "minzoom": 13,
+          "stops": [
+            [
+              0,
+              3.5
+            ]
+          ],
+          "colorBy": "control",
+          "colors": {
+            "Stop": "#B0322C",
+            "Yield": "#C9A227"
+          }
+        },
+        "card": {
+          "title": "{control} sign",
+          "sub": "{street} at {cross}",
+          "fields": [
+            [
+              "Faces traffic going",
+              "faces",
+              "text"
+            ],
+            [
+              "List date",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "county_signals",
+        "group": "control",
+        "title": "Traffic signals, county maintained (LA County Public Works)",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "PW Jurisdiction Locator, signals",
+          "agency": "LA County Public Works",
+          "url": "https://dpw.gis.lacounty.gov/dpw/rest/services/PW_Jurisdiction_Locator/MapServer/16",
+          "license": "LA County open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://dpw.gis.lacounty.gov/dpw/rest/services/PW_Jurisdiction_Locator/MapServer/16",
+          "where": "1=1"
+        },
+        "date": {
+          "live": true
+        },
+        "style": {
+          "minzoom": 11,
+          "stops": [
+            [
+              0,
+              4
+            ]
+          ]
+        },
+        "card": {
+          "title": "County signal",
+          "sub": "",
+          "fields": [
+            [
+              "List date",
+              "date",
+              "text"
+            ]
+          ],
+          "raw": true
+        }
+      },
+      {
+        "id": "transit_routes",
+        "group": "transit",
+        "title": "Transit routes, every operator (GTFS)",
+        "kind": "inventory",
+        "geom": "line",
+        "source": {
+          "name": "Each operator's GTFS feed, found through the Mobility Database catalog",
+          "agency": "Transit operators (listed per route)",
+          "url": "https://mobilitydatabase.org/",
+          "license": "Each operator's GTFS terms"
+        },
+        "hook": "transit_routes",
+        "style": {
+          "minzoom": 9,
+          "metric": "w",
+          "stops": [
+            [
+              1.6,
+              1.4
+            ],
+            [
+              4,
+              3.6
+            ]
+          ],
+          "colorField": "color",
+          "label": "{route}"
+        },
+        "card": {
+          "title": "{operator} {route}",
+          "sub": "{name}",
+          "fields": [
+            [
+              "Mode",
+              "mode",
+              "text"
+            ],
+            [
+              "Schedule runs to",
+              "service_to",
+              "text"
+            ],
+            [
+              "Feed read",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "transit_stops",
+        "group": "transit",
+        "title": "Transit stops",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "Each operator's GTFS feed",
+          "agency": "Transit operators (listed per stop)",
+          "url": "https://mobilitydatabase.org/",
+          "license": "Each operator's GTFS terms"
+        },
+        "hook": "transit_stops",
+        "style": {
+          "minzoom": 14,
+          "stops": [
+            [
+              0,
+              3
+            ]
+          ]
+        },
+        "card": {
+          "title": "{stop}",
+          "sub": "{operator}",
+          "fields": [
+            [
+              "Stop code",
+              "code",
+              "text"
+            ],
+            [
+              "Feed read",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "ladot_meters",
+        "group": "parking",
+        "title": "Metered spaces, City of LA",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "LADOT Metered Parking Inventory & Policies",
+          "agency": "LADOT",
+          "url": "https://data.lacity.org/d/s49e-q6j2",
+          "license": "Los Angeles Open Data"
+        },
+        "fetch": {
+          "type": "socrata",
+          "domain": "data.lacity.org",
+          "id": "s49e-q6j2"
+        },
+        "hook": "ladot_meters",
+        "style": {
+          "minzoom": 13,
+          "stops": [
+            [
+              0,
+              3.5
+            ]
+          ],
+          "label": "{rate}"
+        },
+        "card": {
+          "title": "{blockface}",
+          "sub": "Space {space}",
+          "fields": [
+            [
+              "Rate",
+              "rate",
+              "text"
+            ],
+            [
+              "Rate type",
+              "ratetype",
+              "text"
+            ],
+            [
+              "Time limit",
+              "timelimit",
+              "text"
+            ],
+            [
+              "Meter",
+              "metertype",
+              "text"
+            ],
+            [
+              "Inventory date",
+              "date",
+              "text"
+            ]
+          ],
+          "live": "ladot_occupancy",
+          "note": "Posted signs govern where they differ from this inventory."
+        }
+      },
+      {
+        "id": "smgov_meters",
+        "group": "parking",
+        "title": "Parking meters, Santa Monica",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "Parking Meters Updates 2026",
+          "agency": "City of Santa Monica",
+          "url": "https://gis.santamonica.gov/server/rest/services/Parking_Meters_Updates_2026/MapServer/1",
+          "license": "Santa Monica open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://gis.santamonica.gov/server/rest/services/Parking_Meters_Updates_2026/MapServer/1",
+          "where": "1=1"
+        },
+        "date": {
+          "fixed": "2026"
+        },
+        "map": {
+          "pole": "pole",
+          "zone": "zone",
+          "area": "area_pm",
+          "meter_type": "meter_type",
+          "status": "pole_status",
+          "address": "street_address",
+          "side": "street_side"
+        },
+        "style": {
+          "minzoom": 13,
+          "stops": [
+            [
+              0,
+              3.5
+            ]
+          ]
+        },
+        "card": {
+          "title": "{address}",
+          "sub": "Pole {pole}",
+          "fields": [
+            [
+              "Zone",
+              "zone",
+              "text"
+            ],
+            [
+              "Area",
+              "area",
+              "text"
+            ],
+            [
+              "Meter",
+              "meter_type",
+              "text"
+            ],
+            [
+              "Status",
+              "status",
+              "text"
+            ],
+            [
+              "Side",
+              "side",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "pasadena_meters",
+        "group": "parking",
+        "title": "Parking meters, Pasadena",
+        "kind": "inventory",
+        "geom": "point",
+        "source": {
+          "name": "Parking Meters",
+          "agency": "City of Pasadena",
+          "url": "https://services2.arcgis.com/zNjnZafDYCAJAbN0/arcgis/rest/services/Parking_Meters/FeatureServer/0",
+          "license": "Pasadena open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://services2.arcgis.com/zNjnZafDYCAJAbN0/arcgis/rest/services/Parking_Meters/FeatureServer/0",
+          "where": "1=1"
+        },
+        "date": {
+          "field": "last_edited_date",
+          "fmt": "epoch_ms"
+        },
+        "map": {
+          "meter": "METER_NUMBER",
+          "district": "DISTRICT",
+          "days": "DAYS_OF_OPERATION",
+          "rate": "HOURLY_RATE",
+          "max_hr": "MAX_TIME",
+          "hours": "HOURS_OF_OPERATION",
+          "meter_type": "TYPE_OF_METER",
+          "spaces": "TOTAL_SPACES",
+          "status": "Meter_Status"
+        },
+        "style": {
+          "minzoom": 13,
+          "stops": [
+            [
+              0,
+              3.5
+            ]
+          ]
+        },
+        "card": {
+          "title": "Meter {meter}",
+          "sub": "District {district}",
+          "fields": [
+            [
+              "Rate per hour",
+              "rate",
+              "money"
+            ],
+            [
+              "Time limit, hours",
+              "max_hr",
+              "text"
+            ],
+            [
+              "Days",
+              "days",
+              "text"
+            ],
+            [
+              "Hours",
+              "hours",
+              "text"
+            ],
+            [
+              "Spaces",
+              "spaces",
+              "text"
+            ],
+            [
+              "Meter",
+              "meter_type",
+              "text"
+            ],
+            [
+              "Last update",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "pasadena_meter_districts",
+        "group": "parking",
+        "title": "Meter districts, Pasadena",
+        "kind": "inventory",
+        "geom": "polygon",
+        "source": {
+          "name": "Parking Meter Districts",
+          "agency": "City of Pasadena",
+          "url": "https://services2.arcgis.com/zNjnZafDYCAJAbN0/arcgis/rest/services/Parking_Meter_Districts/FeatureServer/1",
+          "license": "Pasadena open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://services2.arcgis.com/zNjnZafDYCAJAbN0/arcgis/rest/services/Parking_Meter_Districts/FeatureServer/1",
+          "where": "1=1"
+        },
+        "date": {
+          "edit": true
+        },
+        "map": {
+          "name": "Parking_Meter_District",
+          "hours": "Hours_of_Operation",
+          "rate": "Rate",
+          "limits": "Time_Limits"
+        },
+        "style": {},
+        "card": {
+          "title": "{name}",
+          "sub": "Meter district",
+          "fields": [
+            [
+              "Hours",
+              "hours",
+              "text"
+            ],
+            [
+              "Rate",
+              "rate",
+              "text"
+            ],
+            [
+              "Time limits",
+              "limits",
+              "text"
+            ],
+            [
+              "Last update",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "smgov_preferential",
+        "group": "parking",
+        "title": "Preferential parking, Santa Monica",
+        "kind": "inventory",
+        "geom": "line",
+        "source": {
+          "name": "Preferential Parking",
+          "agency": "City of Santa Monica",
+          "url": "https://gis.santamonica.gov/server/rest/services/Preferential_Parking/MapServer/0",
+          "license": "Santa Monica open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://gis.santamonica.gov/server/rest/services/Preferential_Parking/MapServer/0",
+          "where": "1=1"
+        },
+        "date": {
+          "field": "editdate",
+          "fmt": "epoch_ms",
+          "layer_max": true
+        },
+        "map": {
+          "street": "fullname",
+          "from": "st_from",
+          "to": "st_to",
+          "status": "status",
+          "zone": "zone",
+          "rule": "rule_",
+          "adopted": "adpt_date",
+          "enforced": "enf_date"
+        },
+        "style": {},
+        "card": {
+          "title": "{street}",
+          "sub": "{from} to {to}",
+          "fields": [
+            [
+              "Zone",
+              "zone",
+              "text"
+            ],
+            [
+              "Rule",
+              "rule",
+              "text"
+            ],
+            [
+              "Status",
+              "status",
+              "text"
+            ],
+            [
+              "Adopted",
+              "adopted",
+              "date"
+            ],
+            [
+              "Enforced",
+              "enforced",
+              "date"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "sweeping_la",
+        "group": "parking",
+        "title": "Posted street sweeping, City of LA",
+        "kind": "inventory",
+        "geom": "polygon",
+        "source": {
+          "name": "Posted Street Sweeping Routes",
+          "agency": "LA Sanitation",
+          "url": "https://services1.arcgis.com/PTh9WC0Sf2WS7AAq/arcgis/rest/services/Posted_Street_Sweeping_Routes_Update/FeatureServer/0",
+          "license": "Public ArcGIS layer"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://services1.arcgis.com/PTh9WC0Sf2WS7AAq/arcgis/rest/services/Posted_Street_Sweeping_Routes_Update/FeatureServer/0",
+          "where": "1=1"
+        },
+        "date": {
+          "edit": true
+        },
+        "map": {
+          "route": "Route",
+          "time": "Posted_Time",
+          "day": "Posted_Day",
+          "weeks": "Weeks_Number",
+          "bounds": "Boundaries"
+        },
+        "style": {},
+        "card": {
+          "title": "Sweeping {day}, {time}",
+          "sub": "Route {route}",
+          "fields": [
+            [
+              "Weeks",
+              "weeks",
+              "text"
+            ],
+            [
+              "Route limits",
+              "bounds",
+              "text"
+            ],
+            [
+              "Last update",
+              "date",
+              "text"
+            ]
+          ],
+          "note": "No parking during the posted time on the posted days."
+        }
+      },
+      {
+        "id": "sweeping_county",
+        "group": "parking",
+        "title": "Street sweeping, unincorporated county",
+        "kind": "inventory",
+        "geom": "line",
+        "source": {
+          "name": "Road Maintenance Division Street Sweeping Routes",
+          "agency": "LA County Public Works",
+          "url": "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Los_Angeles_County_Public_Works_Road_Maintenance_Division_Street_Sweeping_Routes/FeatureServer/0",
+          "license": "LA County open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Los_Angeles_County_Public_Works_Road_Maintenance_Division_Street_Sweeping_Routes/FeatureServer/0",
+          "where": "1=1"
+        },
+        "date": {
+          "edit": true
+        },
+        "map": {
+          "day": "SCHEDULE",
+          "time": "TIME",
+          "posted": "POSTED",
+          "freq": "FREQUENCY",
+          "street_type": "STREET_TYPE",
+          "route": "ROUTE_NUMBER"
+        },
+        "style": {
+          "minzoom": 12
+        },
+        "card": {
+          "title": "Sweeping {day}, {time}",
+          "sub": "{freq}",
+          "fields": [
+            [
+              "Posted",
+              "posted",
+              "text"
+            ],
+            [
+              "Street type",
+              "street_type",
+              "text"
+            ],
+            [
+              "Route",
+              "route",
+              "text"
+            ],
+            [
+              "Last update",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "sweeping_longbeach",
+        "group": "parking",
+        "title": "Street sweeping, Long Beach",
+        "kind": "inventory",
+        "geom": "polygon",
+        "source": {
+          "name": "Street Sweeping",
+          "agency": "City of Long Beach",
+          "url": "https://services6.arcgis.com/yCArG7wGXGyWLqav/arcgis/rest/services/Street_Sweeping/FeatureServer/0",
+          "license": "Long Beach open data"
+        },
+        "fetch": {
+          "type": "arcgis",
+          "url": "https://services6.arcgis.com/yCArG7wGXGyWLqav/arcgis/rest/services/Street_Sweeping/FeatureServer/0",
+          "where": "1=1"
+        },
+        "date": {
+          "edit": true
+        },
+        "map": {
+          "time": "HOUR",
+          "day": "DAYS"
+        },
+        "style": {},
+        "card": {
+          "title": "Sweeping {day}, {time}",
+          "sub": "Long Beach",
+          "fields": [
+            [
+              "Last update",
+              "date",
+              "text"
+            ]
+          ]
+        }
+      },
+      {
+        "id": "socal_caltrans_aadt",
+        "group": "volumes",
+        "title": "SoCal state highway AADT (Caltrans 6-county, 2024)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "Caltrans Traffic Census, 2024 AADT Workbook + Official GIS (LA, Orange, Ventura, Riverside, San Bernardino, San Diego)",
+          "agency": "Caltrans",
+          "url": "https://dot.ca.gov/programs/traffic-operations/census",
+          "license": "Public, State of California"
+        },
+        "style": {
+          "metric": "aadt",
+          "stops": [
+            [
+              0,
+              3
+            ],
+            [
+              50000,
+              5
+            ],
+            [
+              300000,
+              9
+            ]
+          ],
+          "label": "{label}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "{county} County \u00b7 {agency}",
+          "fields": [
+            [
+              "AADT (both directions)",
+              "aadt",
+              "num"
+            ],
+            [
+              "State route",
+              "route",
+              "text"
+            ],
+            [
+              "Postmile",
+              "postmile",
+              "text"
+            ],
+            [
+              "Count year",
+              "year",
+              "text"
+            ],
+            [
+              "Source",
+              "source",
+              "text"
+            ]
+          ],
+          "note": "Observed Caltrans annual average daily traffic (AADT) across all six Southern California counties."
+        }
+      },
+      {
+        "id": "socal_caltrans_truck_aadt",
+        "group": "volumes",
+        "title": "SoCal highway truck AADT (Caltrans 6-county, 2024)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "Caltrans Traffic Census, 2024 Truck Volumes Workbook + Official GIS (6 SoCal counties)",
+          "agency": "Caltrans",
+          "url": "https://dot.ca.gov/programs/traffic-operations/census",
+          "license": "Public, State of California"
+        },
+        "style": {
+          "metric": "aadt",
+          "stops": [
+            [
+              0,
+              3
+            ],
+            [
+              5000,
+              5
+            ],
+            [
+              30000,
+              9
+            ]
+          ],
+          "label": "{label}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "{county} County \u00b7 Truck AADT",
+          "fields": [
+            [
+              "Truck AADT",
+              "aadt",
+              "num"
+            ],
+            [
+              "Truck share (%)",
+              "truck_pct",
+              "text"
+            ],
+            [
+              "Total vehicle AADT",
+              "vehicle_aadt",
+              "num"
+            ],
+            [
+              "Count year",
+              "year",
+              "text"
+            ],
+            [
+              "Source",
+              "source",
+              "text"
+            ]
+          ],
+          "note": "Observed Caltrans commercial truck annual average daily traffic (AADT), 2021 or newer."
+        }
+      },
+      {
+        "id": "socal_caltrans_ramp_adt",
+        "group": "volumes",
+        "title": "SoCal freeway ramp ADT (Caltrans D7/D8/D11/D12)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "Caltrans Districts 7, 8, 11 & 12 Freeway Ramp Volumes (2021-2024), matched to Caltrans SHN Postmiles",
+          "agency": "Caltrans",
+          "url": "https://dot.ca.gov/programs/traffic-operations/census",
+          "license": "Public, State of California"
+        },
+        "style": {
+          "metric": "adt",
+          "stops": [
+            [
+              0,
+              2.5
+            ],
+            [
+              10000,
+              5
+            ],
+            [
+              40000,
+              8
+            ]
+          ],
+          "label": "{label}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "{county} County \u00b7 {agency}",
+          "fields": [
+            [
+              "Ramp ADT",
+              "adt",
+              "num"
+            ],
+            [
+              "State route",
+              "route",
+              "text"
+            ],
+            [
+              "Postmile",
+              "postmile",
+              "text"
+            ],
+            [
+              "Count year",
+              "year",
+              "text"
+            ],
+            [
+              "Source",
+              "source",
+              "text"
+            ]
+          ],
+          "note": "Observed freeway on-ramp and off-ramp ADT (2021-2024) matched to official Caltrans SHN postmiles."
+        }
+      },
+      {
+        "id": "sandiego_city_adt",
+        "group": "volumes",
+        "title": "City of San Diego 24-hour counts (ADT, 2021+)",
+        "kind": "observed",
+        "geom": "point",
+        "source": {
+          "name": "City of San Diego Open Data Traffic Volumes (2021+ observed ADT)",
+          "agency": "City of San Diego",
+          "url": "https://data.sandiego.gov/datasets/traffic-volumes/",
+          "license": "Public, City of San Diego Open Data"
+        },
+        "style": {
+          "metric": "adt",
+          "stops": [
+            [
+              0,
+              2.5
+            ],
+            [
+              15000,
+              5
+            ],
+            [
+              60000,
+              8.5
+            ]
+          ],
+          "label": "{label}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "City of San Diego",
+          "fields": [
+            [
+              "24-hour ADT (total)",
+              "adt",
+              "num"
+            ],
+            [
+              "Direction AB",
+              "adt_ab",
+              "num"
+            ],
+            [
+              "Direction BA",
+              "adt_ba",
+              "num"
+            ],
+            [
+              "Count date",
+              "date",
+              "text"
+            ]
+          ],
+          "note": "Observed 24-hour municipal machine counts (ADT, not seasonally adjusted) from City of San Diego Open Data, 2021 or newer."
+        }
+      },
+      {
+        "id": "socal_report_adt",
+        "group": "volumes",
+        "title": "SoCal municipal report ADT (Ventura, Orange, LA, SD)",
+        "kind": "observed",
+        "geom": "line",
+        "source": {
+          "name": "Extracted from 2021-2026 public municipal traffic volume booklets and Engineering & Traffic Surveys (geocoded on 2024 Census TIGER roads)",
+          "agency": "Multiple SoCal Agencies (listed per record)",
+          "url": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/traffic-datasets-catalog-v1.json",
+          "license": "Public municipal engineering records"
+        },
+        "style": {
+          "metric": "adt",
+          "stops": [
+            [
+              0,
+              2
+            ],
+            [
+              15000,
+              4
+            ],
+            [
+              50000,
+              6.5
+            ]
+          ],
+          "label": "{label}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "{agency} \u00b7 {county} County",
+          "fields": [
+            [
+              "Observed ADT",
+              "adt",
+              "num"
+            ],
+            [
+              "85th percentile speed",
+              "p85",
+              "mph"
+            ],
+            [
+              "Count date",
+              "date",
+              "text"
+            ],
+            [
+              "Source report",
+              "source_report",
+              "text"
+            ],
+            [
+              "Report page",
+              "source_page",
+              "text"
+            ],
+            [
+              "TIGER match",
+              "geocode_match",
+              "text"
+            ]
+          ],
+          "note": "Parsed directly from public agency traffic count booklets and E&TS reports (2021+), strictly geocoded to 2024 Census TIGER road segments."
+        }
+      },
+      {
+        "id": "socal_report_speeds_85th",
+        "group": "speeds",
+        "title": "SoCal 85th percentile speeds (6-county E&TS reports)",
+        "kind": "observed",
+        "geom": "line",
+        "source": {
+          "name": "Extracted from 2021-2026 Engineering & Traffic Survey reports (Orange, Pomona, Culver City, Hemet, Lake Elsinore, Malibu, San Diego County TAC)",
+          "agency": "Multiple SoCal Agencies (listed per record)",
+          "url": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/traffic-datasets-catalog-v1.json",
+          "license": "Public municipal engineering records"
+        },
+        "style": {
+          "metric": "p85",
+          "stops": [
+            [
+              20,
+              2
+            ],
+            [
+              35,
+              3.5
+            ],
+            [
+              55,
+              6
+            ]
+          ],
+          "label": "{label}"
+        },
+        "card": {
+          "title": "{location}",
+          "sub": "{agency} \u00b7 {county} County",
+          "fields": [
+            [
+              "85th percentile speed",
+              "p85",
+              "mph"
+            ],
+            [
+              "Observed ADT",
+              "adt",
+              "num"
+            ],
+            [
+              "Survey date",
+              "date",
+              "text"
+            ],
+            [
+              "Source report",
+              "source_report",
+              "text"
+            ],
+            [
+              "Report page",
+              "source_page",
+              "text"
+            ],
+            [
+              "TIGER match",
+              "geocode_match",
+              "text"
+            ]
+          ],
+          "note": "Observed 85th percentile radar speeds (never posted limits) parsed from public E&TS reports (2021+), strictly matched to 2024 Census TIGER streets."
+        }
+      }
+    ],
+    "left_out": [
+      {
+        "name": "LADOT Traffic Counts Summary (data.lacity.org 94wu-3ps3)",
+        "why": "Last updated November 2020, before the date limit. Newer City of LA counts are only in NavigateLA."
+      },
+      {
+        "name": "LADOT 2019 Walk & Bike Count",
+        "why": "2019, before the date limit."
+      },
+      {
+        "name": "LADOT Preferential and Overnight Parking Districts (2015 maps)",
+        "why": "Last updated 2015."
+      },
+      {
+        "name": "Pasadena Parking Signs, Pasadena street sweeping",
+        "why": "Last updated 2019 and 2018."
+      },
+      {
+        "name": "Santa Monica posted speed limits, Glendale 2034 and 2045 forecasts",
+        "why": "Not 85th percentile speeds or existing counts."
+      },
+      {
+        "name": "LADOT Parking Meter Occupancy archive",
+        "why": "Monthly files over 300 MB each; live occupancy is shown on each LADOT meter card instead."
+      },
+      {
+        "name": "\"Parking Permit\" layer found under Lancaster",
+        "why": "It maps Lancaster, Pennsylvania; the build's county-boundary check caught it."
+      },
+      {
+        "name": "Pasadena traffic counts (24-hour and turning movement counts)",
+        "why": "Held in the city's MS2 Traffic Count Database, which refuses automated downloads; the city's last published count summary is from 2019."
+      },
+      {
+        "name": "Pasadena traffic signals layer",
+        "why": "Last updated 2019; OpenStreetMap covers Pasadena signals."
+      },
+      {
+        "name": "LADOT count reports dated before 2021 or with no date in the file name",
+        "why": "Before the date limit, or the date can't be confirmed."
+      }
+    ]
+  },
+  "index": {
+    "caltrans_aadt": {
+      "id": "caltrans_aadt",
+      "title": "State highway AADT (Caltrans)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 1571,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T17:51Z",
+      "source": {
+        "name": "Caltrans Traffic Census, Traffic Volumes AADT",
+        "agency": "Caltrans",
+        "url": "https://caltrans-gis.dot.ca.gov/arcgis/rest/services/CHhighway/Traffic_AADT/FeatureServer/0",
+        "license": "Public, State of California"
+      },
+      "seconds": 2,
+      "years": {
+        "2023": 1571
+      },
+      "tiles": "data/layers/caltrans_aadt.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/caltrans_aadt.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/caltrans_aadt.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/caltrans_aadt.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/caltrans_aadt.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/caltrans_aadt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/caltrans_aadt_2229.dxf"
+      }
+    },
+    "lacounty_adt": {
+      "id": "lacounty_adt",
+      "title": "County traffic counts (LA County Public Works)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 2769,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T17:52Z",
+      "source": {
+        "name": "LA County Traffic Count (PW Open Data)",
+        "agency": "LA County Public Works",
+        "url": "https://dpw.gis.lacounty.gov/dpw/rest/services/PW_Open_Data/MapServer/59",
+        "license": "LA County open data"
+      },
+      "seconds": 18,
+      "years": {
+        "2021": 55,
+        "2022": 619,
+        "2023": 555,
+        "2024": 526,
+        "2025": 685,
+        "2026": 329
+      },
+      "field_map": {
+        "adt": "TOTAL_VOLUME",
+        "date": "COUNT_DATE",
+        "location": "STREETS",
+        "day": "DAY_OF_WEEK"
+      },
+      "samples": [
+        "ELIZABETH LAKE ROAD N/O DELTA WAY",
+        "ELIZABETH LAKE ROAD N/O DELTA WAY",
+        "LEXINGTON DRIVE E/O RAINBOW DRIVE",
+        "DEL MAR BOULEVARD E/O LOTUS AVENUE",
+        "DEL MAR BOULEVARD E/O LOTUS AVENUE",
+        "CITY TERRACE DRIVE W/O HERBERT AVENUE",
+        "KANAN DUME ROAD S/O LOFTY HEIGHTS DRIVE",
+        "CALOBAR AVENUE N/O WASHINGTON BOULEVARD",
+        "WORKMAN MILL ROAD N/O PECK ROAD",
+        "WORKMAN MILL ROAD N/O PECK ROAD",
+        "WORKMAN MILL ROAD N/O PECK ROAD",
+        "WORKMAN MILL ROAD N/O PECK ROAD",
+        "CALOBAR AVENUE N/O BLANDING STREET",
+        "KANAN ROAD W/O CASTLE VIEW DRIVE",
+        "VERMONT AVENUE S/O 245TH STREET",
+        "KANAN ROAD S/O CORNELL WAY",
+        "NORMANDIE AVENUE S/O SEPULVEDA BOULEVARD",
+        "VERMONT AVENUE S/O ASHBRIDGE LANE",
+        "NORMANDIE AVENUE N/O LOMITA BOULEVARD",
+        "NORMANDIE AVENUE S/O PASATIEMPO LANE",
+        "KANAN ROAD N/O MULHOLLAND HIGHWAY",
+        "DEL MAR BOULEVARD E/O LOTUS AVENUE",
+        "DEL MAR BOULEVARD E/O LOTUS AVENUE",
+        "WHITESIDE STREET W/O DUNN AVENUE",
+        "HICKS AVENUE S/O STORY STREET"
+      ],
+      "not_located": 220,
+      "not_located_examples": [
+        "KANAN ROAD S/O CORNELL WAY",
+        "ROOSEVELT AVENUE S/O OAKDALE STREET",
+        "ROOSEVELT AVENUE S/O OAKDALE STREET",
+        "LOPEZ CANYON ROAD N/O BOY SCOUT MOTORWAY",
+        "AVENUE M-12 W/O 51ST STREET WEST",
+        "AVENUE M-12 E/O VENTANA DRIVE",
+        "AVENUE M-12 W/O VENTANA DRIVE",
+        "AVENUE M-4 E/O 50TH STREET WEST",
+        "SHINN ROAD E/O MOUNT BALDY ROAD",
+        "SHINN ROAD E/O MOUNT BALDY ROAD",
+        "SHINN ROAD E/O MOUNT BALDY ROAD",
+        "80TH STREET WEST N/O AVENUE E-12",
+        "EL SEGUNDO BOULEVARD E/O LAGUNA DOMINGUEZ TRAIL",
+        "80TH STREET WEST N/O AVENUE E-4",
+        "MULHOLLAND HIGHWAY W/O MM 14.51",
+        "MULHOLLAND HIGHWAY W/O MM 14.51",
+        "ROOSEVELT AVENUE S/O OAKDALE STREET",
+        "STUNT ROAD E/O MM 1.94",
+        "STUNT ROAD E/O MM 3.17",
+        "ROOSEVELT AVENUE S/O OAKDALE STREET",
+        "AVENUE L-6 W/O 42ND STREET WEST",
+        "KANAN DUME ROAD S/O DUME CANYON MOTORWAY",
+        "LONGVIEW ROAD S/O AVENUE W-4",
+        "LONGVIEW ROAD S/O AVENUE W-13 (N)",
+        "AVENUE A W/O LAUREL STREET",
+        "AVENUE A W/O LAUREL STREET",
+        "AVENUE A W/O LAUREL STREET",
+        "AVENUE A W/O LAUREL STREET",
+        "KANAN DUME ROAD N/O ZUMA EDISON ROAD",
+        "MARQUESAS WAY W/O CORNWALL WAY",
+        "COLD CANYON ROAD N/O MM 1.55",
+        "135TH STREET E/O LAGUNA DOMINGUEZ TRAIL",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD N/O SHINN ROAD",
+        "MOUNT BALDY ROAD S/O MOUNTAIN AVENUE"
+      ],
+      "tiles": "data/layers/lacounty_adt.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacounty_adt.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacounty_adt.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacounty_adt.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacounty_adt.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacounty_adt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacounty_adt_2229.dxf"
+      }
+    },
+    "glendale_adt": {
+      "id": "glendale_adt",
+      "title": "Glendale ADT, 2024 existing",
+      "group": "volumes",
+      "geom": "line",
+      "kind": "observed",
+      "count": 466,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T17:52Z",
+      "source": {
+        "name": "Glendale ADT Segments (existing 2024 column only)",
+        "agency": "City of Glendale (consultant-published)",
+        "url": "https://services.arcgis.com/4qIOeADCgonipFEW/arcgis/rest/services/Glendale_ADT_Segments/FeatureServer/15",
+        "license": "Public ArcGIS layer"
+      },
+      "seconds": 1,
+      "years": {
+        "2024": 466
+      },
+      "tiles": "data/layers/glendale_adt.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/glendale_adt.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/glendale_adt.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/glendale_adt.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/glendale_adt.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/glendale_adt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/glendale_adt_2229.dxf"
+      }
+    },
+    "speed_surveys": {
+      "id": "speed_surveys",
+      "title": "85th percentile speeds (E&TS reports)",
+      "group": "speeds",
+      "geom": "line",
+      "kind": "observed",
+      "count": 57,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:33Z",
+      "source": {
+        "name": "City Engineering and Traffic Survey reports",
+        "agency": "Each city (listed per record)",
+        "url": "data/sources/speed_surveys.json",
+        "license": "Public records"
+      },
+      "seconds": 2,
+      "years": {
+        "2022": 57
+      },
+      "reports": [
+        {
+          "city": "West Hollywood",
+          "year": 2023,
+          "title": "2023 Traffic Speed Zone Survey",
+          "url": "https://weho.org/home/showpublisheddocument/58052/638360696003470000",
+          "error": "download refused (403); put the PDF in inputs/speed-surveys/"
+        },
+        {
+          "city": "Manhattan Beach",
+          "year": 2022,
+          "title": "2022 Engineering and Traffic Survey, summary table",
+          "url": "https://www.manhattanbeach.gov/home/showpublisheddocument/53536/638369612250170000",
+          "error": "download refused (403); put the PDF in inputs/speed-surveys/"
+        },
+        {
+          "city": "Manhattan Beach",
+          "year": 2022,
+          "title": "2022 Engineering and Traffic Survey, segment sheets",
+          "url": "https://www.manhattanbeach.gov/home/showpublisheddocument/53796/638410776415730000",
+          "error": "download refused (403); put the PDF in inputs/speed-surveys/"
+        },
+        {
+          "city": "El Monte",
+          "year": 2022,
+          "title": "2022 Engineering and Traffic Survey",
+          "url": "https://ca-elmonte.civicplus.com/DocumentCenter/View/6322/El-Monte_ETS-Rpt_Final-",
+          "error": "HTTPSConnectionPool(host='ca-elmonte.civicplus.com', port=443): Max retries exceeded with url: /DocumentCenter/View/6322/El-Monte_ETS-Rpt_Final- (Caused by NameResolutionError(\"HTTPSConnection(host='c"
+        },
+        {
+          "city": "South Pasadena",
+          "year": 2025,
+          "title": "2025 Citywide E&TS (Feb 2026 commission packet)",
+          "url": "https://www.southpasadenaca.gov/files/assets/public/v/1/boards-and-commissions/documents/public-works-infrastructure-commission/00-20260211-pwic-agenda-packet.pdf",
+          "error": "download refused (403); put the PDF in inputs/speed-surveys/"
+        },
+        {
+          "city": "Manhattan Beach",
+          "year": 2022,
+          "title": "2022 Volume and Speed Counts (Engineering and Traffic Survey summary table)",
+          "url": "https://www.manhattanbeach.gov/home/showpublisheddocument/53536/638369612250170000",
+          "rows": 57,
+          "located": 57
+        }
+      ],
+      "tiles": "data/layers/speed_surveys.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/speed_surveys.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/speed_surveys.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/speed_surveys.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/speed_surveys.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/speed_surveys_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/speed_surveys_2229.dxf"
+      }
+    },
+    "ladot_walkbike": {
+      "id": "ladot_walkbike",
+      "title": "LADOT Walk & Bike Count",
+      "group": "active",
+      "geom": "point",
+      "kind": "observed",
+      "count": 248,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:33Z",
+      "source": {
+        "name": "LADOT Walk & Bike Count 2021, 2023, 2025",
+        "agency": "LADOT",
+        "url": "https://data.lacity.org/d/hiwe-xzrt",
+        "license": "Los Angeles Open Data"
+      },
+      "seconds": 10,
+      "years": {
+        "2021": 93,
+        "2023": 76,
+        "2025": 79
+      },
+      "not_located": [
+        "2021 Arroyo Seco Bike Path (Via Marisol / Ave 60)",
+        "2021 Ballona Creek Path (Lincoln Blvd / Marvin Braude)",
+        "2021 Compton Blvd (103rd St / 104th St)",
+        "2021 Los Angeles River Path (Los Feliz Blvd / Sunnynook Dr)",
+        "2021 Orange Line Bike Path (Baird Ave / Reseda Blvd)",
+        "2021 Red Car Bridge (- / -)",
+        "2021 San Fernando Bike Path (Tuxford St / Pendleton St)",
+        "2023 Arroyo Seco Bike Path (Via Marisol / Ave 60)",
+        "2023 Compton Blvd (103rd St / 104th St)",
+        "2023 Red Car Bridge (- / -)",
+        "2025 Arroyo Seco Bike Path (Via Marisol / Ave 60)",
+        "2025 Compton Blvd (103rd St / 104th St)",
+        "2025 Red Car Bridge (- / -)"
+      ],
+      "tiles": "data/layers/ladot_walkbike.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_walkbike.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_walkbike.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_walkbike.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_walkbike.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_walkbike_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_walkbike_2229.dxf"
+      }
+    },
+    "ladot_meters": {
+      "id": "ladot_meters",
+      "title": "Metered spaces, City of LA",
+      "group": "parking",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 35042,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 10
+      },
+      "built": "2026-11-29T18:39Z",
+      "source": {
+        "name": "LADOT Metered Parking Inventory & Policies",
+        "agency": "LADOT",
+        "url": "https://data.lacity.org/d/s49e-q6j2",
+        "license": "Los Angeles Open Data"
+      },
+      "seconds": 9,
+      "as_of": "2026-11-29",
+      "years": {
+        "2026": 35042
+      },
+      "tiles": "data/layers/ladot_meters.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_meters.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_meters.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_meters.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_meters.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_meters_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_meters_2229.dxf"
+      }
+    },
+    "smgov_meters": {
+      "id": "smgov_meters",
+      "title": "Parking meters, Santa Monica",
+      "group": "parking",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 5710,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 691
+      },
+      "built": "2026-11-29T18:40Z",
+      "source": {
+        "name": "Parking Meters Updates 2026",
+        "agency": "City of Santa Monica",
+        "url": "https://gis.santamonica.gov/server/rest/services/Parking_Meters_Updates_2026/MapServer/1",
+        "license": "Santa Monica open data"
+      },
+      "seconds": 16,
+      "as_of": "2026",
+      "years": {
+        "2026": 5710
+      },
+      "tiles": "data/layers/smgov_meters.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_meters.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_meters.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_meters.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_meters.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_meters_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_meters_2229.dxf"
+      }
+    },
+    "pasadena_meters": {
+      "id": "pasadena_meters",
+      "title": "Parking meters, Pasadena",
+      "group": "parking",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 897,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:40Z",
+      "source": {
+        "name": "Parking Meters",
+        "agency": "City of Pasadena",
+        "url": "https://services2.arcgis.com/zNjnZafDYCAJAbN0/arcgis/rest/services/Parking_Meters/FeatureServer/0",
+        "license": "Pasadena open data"
+      },
+      "seconds": 1,
+      "as_of": "2023-03-22",
+      "years": {
+        "2023": 897
+      },
+      "tiles": "data/layers/pasadena_meters.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meters.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meters.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meters.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meters.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meters_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meters_2229.dxf"
+      }
+    },
+    "pasadena_meter_districts": {
+      "id": "pasadena_meter_districts",
+      "title": "Meter districts, Pasadena",
+      "group": "parking",
+      "geom": "polygon",
+      "kind": "inventory",
+      "count": 6,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:40Z",
+      "source": {
+        "name": "Parking Meter Districts",
+        "agency": "City of Pasadena",
+        "url": "https://services2.arcgis.com/zNjnZafDYCAJAbN0/arcgis/rest/services/Parking_Meter_Districts/FeatureServer/1",
+        "license": "Pasadena open data"
+      },
+      "seconds": 1,
+      "as_of": "2026-10-21",
+      "years": {
+        "2026": 6
+      },
+      "tiles": "data/layers/pasadena_meter_districts.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meter_districts.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meter_districts.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meter_districts.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meter_districts.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meter_districts_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/pasadena_meter_districts_2229.dxf"
+      }
+    },
+    "smgov_preferential": {
+      "id": "smgov_preferential",
+      "title": "Preferential parking, Santa Monica",
+      "group": "parking",
+      "geom": "line",
+      "kind": "inventory",
+      "count": 1647,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:40Z",
+      "source": {
+        "name": "Preferential Parking",
+        "agency": "City of Santa Monica",
+        "url": "https://gis.santamonica.gov/server/rest/services/Preferential_Parking/MapServer/0",
+        "license": "Santa Monica open data"
+      },
+      "seconds": 4,
+      "as_of": "2026-07-23",
+      "years": {
+        "2026": 1647
+      },
+      "tiles": "data/layers/smgov_preferential.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_preferential.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_preferential.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_preferential.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_preferential.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_preferential_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/smgov_preferential_2229.dxf"
+      }
+    },
+    "sweeping_la": {
+      "id": "sweeping_la",
+      "title": "Posted street sweeping, City of LA",
+      "group": "parking",
+      "geom": "polygon",
+      "kind": "inventory",
+      "count": 871,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:40Z",
+      "source": {
+        "name": "Posted Street Sweeping Routes",
+        "agency": "LA Sanitation",
+        "url": "https://services1.arcgis.com/PTh9WC0Sf2WS7AAq/arcgis/rest/services/Posted_Street_Sweeping_Routes_Update/FeatureServer/0",
+        "license": "Public ArcGIS layer"
+      },
+      "seconds": 7,
+      "as_of": "2026-10-19",
+      "years": {
+        "2026": 871
+      },
+      "tiles": "data/layers/sweeping_la.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_la.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_la.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_la.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_la.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_la_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_la_2229.dxf"
+      }
+    },
+    "sweeping_county": {
+      "id": "sweeping_county",
+      "title": "Street sweeping, unincorporated county",
+      "group": "parking",
+      "geom": "line",
+      "kind": "inventory",
+      "count": 27871,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 3,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:40Z",
+      "source": {
+        "name": "Road Maintenance Division Street Sweeping Routes",
+        "agency": "LA County Public Works",
+        "url": "https://services.arcgis.com/RmCCgQtiZLDCtblq/arcgis/rest/services/Los_Angeles_County_Public_Works_Road_Maintenance_Division_Street_Sweeping_Routes/FeatureServer/0",
+        "license": "LA County open data"
+      },
+      "seconds": 10,
+      "as_of": "2026-11-05",
+      "years": {
+        "2026": 27871
+      },
+      "tiles": "data/layers/sweeping_county.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_county.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_county.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_county.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_county.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_county_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_county_2229.dxf"
+      }
+    },
+    "sweeping_longbeach": {
+      "id": "sweeping_longbeach",
+      "title": "Street sweeping, Long Beach",
+      "group": "parking",
+      "geom": "polygon",
+      "kind": "inventory",
+      "count": 336,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:41Z",
+      "source": {
+        "name": "Street Sweeping",
+        "agency": "City of Long Beach",
+        "url": "https://services6.arcgis.com/yCArG7wGXGyWLqav/arcgis/rest/services/Street_Sweeping/FeatureServer/0",
+        "license": "Long Beach open data"
+      },
+      "seconds": 1,
+      "as_of": "2024-11-08",
+      "years": {
+        "2024": 336
+      },
+      "tiles": "data/layers/sweeping_longbeach.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_longbeach.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_longbeach.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_longbeach.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_longbeach.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_longbeach_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/sweeping_longbeach_2229.dxf"
+      }
+    },
+    "lacity_adt": {
+      "id": "lacity_adt",
+      "title": "City of LA 24-hour counts (LADOT)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 692,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:33Z",
+      "source": {
+        "name": "LADOT Traffic Data (NavigateLA count reports)",
+        "agency": "LADOT",
+        "url": "https://navigatela.lacity.org/navigatela/",
+        "license": "City of Los Angeles public records"
+      },
+      "seconds": 2469,
+      "years": {
+        "2021": 50,
+        "2022": 90,
+        "2023": 82,
+        "2024": 172,
+        "2025": 224,
+        "2026": 74
+      },
+      "navigatela": {
+        "locations": 11943,
+        "pages_read": 4126,
+        "pages_not_yet_read": 5449,
+        "pdf_links": 26396,
+        "undated_links": 9307,
+        "files_since_limit": 1210,
+        "new_files_read": 443,
+        "not_read": 62
+      },
+      "tiles": "data/layers/lacity_adt.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_adt.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_adt.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_adt.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_adt.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_adt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_adt_2229.dxf"
+      }
+    },
+    "lacity_tmc": {
+      "id": "lacity_tmc",
+      "title": "City of LA turning movement counts (LADOT)",
+      "group": "tmc",
+      "geom": "point",
+      "kind": "observed",
+      "count": 432,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:33Z",
+      "source": {
+        "name": "LADOT Traffic Data (NavigateLA count reports)",
+        "agency": "LADOT",
+        "url": "https://navigatela.lacity.org/navigatela/",
+        "license": "City of Los Angeles public records"
+      },
+      "seconds": 0,
+      "years": {
+        "2021": 53,
+        "2022": 163,
+        "2023": 65,
+        "2024": 83,
+        "2025": 21,
+        "2026": 47
+      },
+      "navigatela": {
+        "locations": 11943,
+        "pages_read": 4126,
+        "pages_not_yet_read": 5449,
+        "pdf_links": 26396,
+        "undated_links": 9307,
+        "files_since_limit": 1210,
+        "new_files_read": 443,
+        "not_read": 62
+      },
+      "tiles": "data/layers/lacity_tmc.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_tmc.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_tmc.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_tmc.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_tmc.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_tmc_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_tmc_2229.dxf"
+      }
+    },
+    "lacity_speeds": {
+      "id": "lacity_speeds",
+      "title": "City of LA speed studies (LADOT)",
+      "group": "speeds",
+      "geom": "line",
+      "kind": "observed",
+      "count": 24,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:33Z",
+      "source": {
+        "name": "LADOT Traffic Data (NavigateLA count reports)",
+        "agency": "LADOT",
+        "url": "https://navigatela.lacity.org/navigatela/",
+        "license": "City of Los Angeles public records"
+      },
+      "seconds": 1,
+      "years": {
+        "2021": 5,
+        "2022": 9,
+        "2023": 10
+      },
+      "navigatela": {
+        "locations": 11943,
+        "pages_read": 4126,
+        "pages_not_yet_read": 5449,
+        "pdf_links": 26396,
+        "undated_links": 9307,
+        "files_since_limit": 1210,
+        "new_files_read": 443,
+        "not_read": 62
+      },
+      "tiles": "data/layers/lacity_speeds.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_speeds.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_speeds.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_speeds.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_speeds.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_speeds_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/lacity_speeds_2229.dxf"
+      }
+    },
+    "osm_control": {
+      "id": "osm_control",
+      "title": "Signals, stops and yields, countywide (OpenStreetMap)",
+      "group": "control",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 122986,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-28T18:07Z",
+      "source": {
+        "name": "OpenStreetMap highway=traffic_signals, stop, give_way, mini_roundabout",
+        "agency": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/",
+        "license": "ODbL"
+      },
+      "seconds": 340,
+      "as_of": "2026-07-24",
+      "years": {
+        "2026": 122986
+      },
+      "tiles": "data/layers/osm_control.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/osm_control.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/osm_control.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/osm_control.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/osm_control.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/osm_control_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/osm_control_2229.dxf"
+      },
+      "error": "RuntimeError: Overpass did not answer",
+      "failed": "2026-11-29T18:38Z"
+    },
+    "ladot_signals": {
+      "id": "ladot_signals",
+      "title": "Traffic signals, City of LA (LADOT)",
+      "group": "control",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 5593,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:38Z",
+      "source": {
+        "name": "LADOT Signal Locations",
+        "agency": "LADOT",
+        "url": "https://maps.lacity.org/lahub/rest/services/LADOT/MapServer/30",
+        "license": "City of Los Angeles open data"
+      },
+      "seconds": 6,
+      "as_of": "2026-11-29",
+      "as_of_note": "agency does not publish an update date; date of download",
+      "years": {
+        "2026": 5593
+      },
+      "tiles": "data/layers/ladot_signals.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_signals.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_signals.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_signals.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_signals.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_signals_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_signals_2229.dxf"
+      }
+    },
+    "ladot_stop_yield": {
+      "id": "ladot_stop_yield",
+      "title": "Stop and yield signs, City of LA (LADOT)",
+      "group": "control",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 52825,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:39Z",
+      "source": {
+        "name": "LADOT Stop and Yield Signs",
+        "agency": "LADOT",
+        "url": "https://maps.lacity.org/lahub/rest/services/LADOT/MapServer/19",
+        "license": "City of Los Angeles open data"
+      },
+      "seconds": 50,
+      "as_of": "2026-11-29",
+      "as_of_note": "agency does not publish an update date; date of download",
+      "years": {
+        "2026": 52825
+      },
+      "tiles": "data/layers/ladot_stop_yield.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_stop_yield.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_stop_yield.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_stop_yield.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_stop_yield.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_stop_yield_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/ladot_stop_yield_2229.dxf"
+      }
+    },
+    "county_signals": {
+      "id": "county_signals",
+      "title": "Traffic signals, county maintained (LA County Public Works)",
+      "group": "control",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 2259,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:39Z",
+      "source": {
+        "name": "PW Jurisdiction Locator, signals",
+        "agency": "LA County Public Works",
+        "url": "https://dpw.gis.lacounty.gov/dpw/rest/services/PW_Jurisdiction_Locator/MapServer/16",
+        "license": "LA County open data"
+      },
+      "seconds": 3,
+      "as_of": "2026-11-29",
+      "as_of_note": "agency does not publish an update date; date of download",
+      "years": {
+        "2026": 2259
+      },
+      "tiles": "data/layers/county_signals.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/county_signals.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/county_signals.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/county_signals.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/county_signals.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/county_signals_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/county_signals_2229.dxf"
+      }
+    },
+    "transit_routes": {
+      "id": "transit_routes",
+      "title": "Transit routes, every operator (GTFS)",
+      "group": "transit",
+      "geom": "line",
+      "kind": "inventory",
+      "count": 856,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 18
+      },
+      "built": "2026-11-29T18:39Z",
+      "source": {
+        "name": "Each operator's GTFS feed, found through the Mobility Database catalog",
+        "agency": "Transit operators (listed per route)",
+        "url": "https://mobilitydatabase.org/",
+        "license": "Each operator's GTFS terms"
+      },
+      "seconds": 14,
+      "as_of": "2026-11-29",
+      "years": {
+        "2026": 856
+      },
+      "feeds": [
+        {
+          "operator": "Orange County Transportation Authority (OCTA)",
+          "url": "https://www.octa.net/current/google_transit.zip",
+          "routes": 97,
+          "stops": 3506,
+          "service_to": "20260808"
+        },
+        {
+          "operator": "Eastern Sierra Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/easternsierra-ca-us/easternsierra-ca-us.zip",
+          "routes": 2,
+          "stops": 1,
+          "service_to": "20261231"
+        },
+        {
+          "operator": "Los Angeles County Metropolitan Transportation Authority (LA Metro)",
+          "url": "https://gitlab.com/LACMTA/gtfs_bus/raw/master/gtfs_bus.zip",
+          "routes": 228,
+          "stops": 11884,
+          "service_to": "20270401"
+        },
+        {
+          "operator": "Los Angeles County Metropolitan Transportation Authority (LA Metro)",
+          "url": "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip",
+          "routes": 12,
+          "stops": 114,
+          "service_to": "20260617"
+        },
+        {
+          "operator": "Torrance Transit",
+          "url": "https://transit.torranceca.gov/home/showdocument?id=16673",
+          "routes": 26,
+          "stops": 779,
+          "service_to": "20240113"
+        },
+        {
+          "operator": "Palos Verdes Peninsula Transit Authority (PVPTA)",
+          "url": "http://data.trilliumtransit.com/gtfs/pvpta-ca-us/pvpta-ca-us.zip",
+          "routes": 20,
+          "stops": 273,
+          "service_to": "20261030"
+        },
+        {
+          "operator": "Lawndale Beat",
+          "url": "http://data.trilliumtransit.com/gtfs/cityoflawndale-ca-us/cityoflawndale-ca-us.zip",
+          "routes": 4,
+          "stops": 44,
+          "service_to": "20261101"
+        },
+        {
+          "operator": "Big Blue Bus",
+          "url": "http://gtfs.bigbluebus.com/current.zip",
+          "routes": 33,
+          "stops": 911,
+          "service_to": "20260808"
+        },
+        {
+          "operator": "Simi Valley Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/simivalley-ca-us/simivalley-ca-us.zip",
+          "routes": 6,
+          "stops": 204,
+          "service_to": "20301231"
+        },
+        {
+          "operator": "Pasadena Transit",
+          "url": "http://rt.pasadenatransit.net/rtt/public/utility/gtfs.aspx",
+          "routes": 21,
+          "stops": 446,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "Kern Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/kerncounty-ca-us/kerncounty-ca-us.zip",
+          "routes": 6,
+          "stops": 11,
+          "service_to": "20260627"
+        },
+        {
+          "operator": "Metrolink",
+          "url": "https://metrolinktrains.com/globalassets/about/gtfs/gtfs.zip",
+          "note": "no route shapes in feed; drawn stop to stop",
+          "routes": 12,
+          "stops": 37,
+          "service_to": "20231231"
+        },
+        {
+          "operator": "OmniTrans",
+          "url": "http://www.omnitrans.org/google/google_transit.zip",
+          "routes": 16,
+          "stops": 322,
+          "service_to": "20260809"
+        },
+        {
+          "operator": "Riverside Transit Agency",
+          "url": "http://www.riversidetransit.com/google_transit.zip",
+          "routes": 4,
+          "stops": 11,
+          "service_to": "20230909"
+        },
+        {
+          "operator": "Foothill Transit",
+          "url": "https://foothilltransit.rideralerts.com/myStop/GTFS-Zip.ashx",
+          "routes": 71,
+          "stops": 1986,
+          "service_to": "20270602"
+        },
+        {
+          "operator": "El Monte Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/elmonte-ca-us/elmonte-ca-us.zip",
+          "routes": 7,
+          "stops": 167,
+          "service_to": "20251031"
+        },
+        {
+          "operator": "Bell Gardens Trolley",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/bellgardens-ca-us/bellgardens-ca-us.zip",
+          "routes": 1,
+          "stops": 52,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Compton Renaissance",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/compton-ca-us/compton-ca-us.zip",
+          "routes": 5,
+          "stops": 127,
+          "service_to": "20221231"
+        },
+        {
+          "operator": "DowneyLINK",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/downey-ca-us/downey-ca-us.zip",
+          "routes": 6,
+          "stops": 91,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Lynwood Trolley / Breeze",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/lynwood-ca-us/lynwood-ca-us.zip",
+          "routes": 6,
+          "stops": 92,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Moorpark City Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/moorparkcitytransit-ca-us/moorparkcitytransit-ca-us.zip",
+          "routes": 2,
+          "stops": 54,
+          "service_to": "20260901"
+        },
+        {
+          "operator": "Get Around Town Express",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/getaroundtownexpress-ca-us/getaroundtownexpress-ca-us.zip",
+          "routes": 2,
+          "stops": 33,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Commerce Municipal Bus Lines",
+          "url": "https://citycommbus.com/gtfs",
+          "routes": 7,
+          "stops": 225,
+          "service_to": "20301231"
+        },
+        {
+          "operator": "Long Beach Transit (LBT)",
+          "url": "https://drive.google.com/uc?export=download&id=1869EVa1z6m_iD6QmvRXyTHtYiaSUBROl",
+          "routes": 72,
+          "stops": 1877,
+          "service_to": "20260822"
+        },
+        {
+          "operator": "Los Angeles Department of Transportation (LADOT - DASH - Commuter Express)",
+          "url": "https://ladotbus.com/gtfs",
+          "routes": 97,
+          "stops": 2789,
+          "service_to": "20270630"
+        },
+        {
+          "operator": "Beach Cities Transit",
+          "url": "https://redondobeachbct.com/gtfs",
+          "routes": 4,
+          "stops": 202,
+          "service_to": "20991231"
+        },
+        {
+          "operator": "reLAXsan",
+          "url": "https://relaxsan.s3.amazonaws.com/gtfs.zip",
+          "routes": 2,
+          "stops": 6,
+          "service_to": "20260413"
+        },
+        {
+          "operator": "BurbankBus",
+          "url": "https://rideburbankbus.com/gtfs",
+          "routes": 2,
+          "stops": 47,
+          "service_to": "20991231"
+        },
+        {
+          "operator": "Montebello Bus Lines",
+          "url": "https://mbl.rideralerts.com/infopoint/gtfs-zip.ashx",
+          "routes": 8,
+          "stops": 820,
+          "service_to": "20260627"
+        },
+        {
+          "operator": "Spirit Bus",
+          "url": "https://passio3.com/montereyp/passioTransit/gtfs/google_transit.zip",
+          "routes": 4,
+          "stops": 214,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "El Segundo Transportation",
+          "url": "https://github.com/LACMTA/los-angeles-regional-gtfs/raw/main/elsegundo-ca-us/elsegundo-ca-us.zip",
+          "routes": 2,
+          "stops": 25,
+          "service_to": "20240607"
+        },
+        {
+          "operator": "Arcadia Transit",
+          "url": "https://passio3.com/ArcadiaCity/passioTransit/gtfs/google_transit.zip",
+          "routes": 3,
+          "stops": 85,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "Baldwin Park Transit",
+          "url": "https://baldwinpark.tectransit.com/api/public/fixedRoute/gtfs",
+          "routes": 13,
+          "stops": 124,
+          "service_to": "20261228"
+        },
+        {
+          "operator": "Cudahy Area Rapid Transit",
+          "url": "https://www.cityofcudahy.com/DocumentCenter/View/2041",
+          "routes": 1,
+          "stops": 31,
+          "service_to": "20260131"
+        },
+        {
+          "operator": "City of Bell (La Campana)",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/lacampana-ca-us/lacampana-ca-us.zip",
+          "routes": 1,
+          "stops": 22,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "La Puente LINK",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/lapuente-ca-us/lapuente-ca-us.zip",
+          "routes": 2,
+          "stops": 92,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Sierra Madre Gateway Coach",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/sierramadre-ca-us/sierramadre-ca-us.zip",
+          "routes": 2,
+          "stops": 31,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "GTrans",
+          "url": "https://ridegtrans.com/gtfs.zip",
+          "routes": 16,
+          "stops": 449,
+          "service_to": "20260718"
+        },
+        {
+          "operator": "Thousand Oaks Transit - Kanan Shuttle",
+          "url": "https://data.trilliumtransit.com/gtfs/kananshuttle-ca-us/kananshuttle-ca-us.zip",
+          "routes": 2,
+          "stops": 21,
+          "service_to": "20260405"
+        },
+        {
+          "operator": "Huntington Park Express",
+          "url": "https://www.hpca.gov/DocumentCenter/View/11702",
+          "routes": 2,
+          "stops": 85,
+          "service_to": "20260531"
+        },
+        {
+          "operator": "Bellflower Bus",
+          "url": "https://gtfs.remix.com/CalITP.zip",
+          "routes": 2,
+          "stops": 59,
+          "service_to": "20260831"
+        },
+        {
+          "operator": "Ventura County Transportation Commission",
+          "url": "https://www.goventura.org/wp-content/uploads/2026/02/20260213-GMV_Schedule.zip",
+          "routes": 14,
+          "stops": 22,
+          "service_to": "20301231"
+        },
+        {
+          "operator": "Glendora Transportation Division",
+          "url": "https://www.cityofglendora.gov/files/assets/city/v/3/recreation-amp-human-services/transportation/documents/gtfs-6-2025.zip",
+          "routes": 8,
+          "stops": 32,
+          "service_to": "20260731"
+        },
+        {
+          "operator": "Rosemead Explorer",
+          "url": "https://passio3.com/rosemead/passioTransit/gtfs/google_transit.zip",
+          "routes": 2,
+          "stops": 80,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "Glendale Beeline",
+          "url": "https://www.glendaleca.gov/home/showdocument?id=29549",
+          "error": "BadZipFile: File is not a zip file"
+        },
+        {
+          "operator": "Culver City Bus",
+          "url": "https://web.culvercity.org/gtfs/gtfsexport.zip",
+          "routes": 21,
+          "stops": 404,
+          "service_to": "20261213"
+        }
+      ],
+      "tiles": "data/layers/transit_routes.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_routes.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_routes.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_routes.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_routes.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_routes_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_routes_2229.dxf"
+      }
+    },
+    "transit_stops": {
+      "id": "transit_stops",
+      "title": "Transit stops",
+      "group": "transit",
+      "geom": "point",
+      "kind": "inventory",
+      "count": 28887,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-11-29T18:39Z",
+      "source": {
+        "name": "Each operator's GTFS feed",
+        "agency": "Transit operators (listed per stop)",
+        "url": "https://mobilitydatabase.org/",
+        "license": "Each operator's GTFS terms"
+      },
+      "seconds": 0,
+      "as_of": "2026-11-29",
+      "years": {
+        "2026": 28887
+      },
+      "feeds": [
+        {
+          "operator": "Orange County Transportation Authority (OCTA)",
+          "url": "https://www.octa.net/current/google_transit.zip",
+          "routes": 97,
+          "stops": 3506,
+          "service_to": "20260808"
+        },
+        {
+          "operator": "Eastern Sierra Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/easternsierra-ca-us/easternsierra-ca-us.zip",
+          "routes": 2,
+          "stops": 1,
+          "service_to": "20261231"
+        },
+        {
+          "operator": "Los Angeles County Metropolitan Transportation Authority (LA Metro)",
+          "url": "https://gitlab.com/LACMTA/gtfs_bus/raw/master/gtfs_bus.zip",
+          "routes": 228,
+          "stops": 11884,
+          "service_to": "20270401"
+        },
+        {
+          "operator": "Los Angeles County Metropolitan Transportation Authority (LA Metro)",
+          "url": "https://gitlab.com/LACMTA/gtfs_rail/raw/master/gtfs_rail.zip",
+          "routes": 12,
+          "stops": 114,
+          "service_to": "20260617"
+        },
+        {
+          "operator": "Torrance Transit",
+          "url": "https://transit.torranceca.gov/home/showdocument?id=16673",
+          "routes": 26,
+          "stops": 779,
+          "service_to": "20240113"
+        },
+        {
+          "operator": "Palos Verdes Peninsula Transit Authority (PVPTA)",
+          "url": "http://data.trilliumtransit.com/gtfs/pvpta-ca-us/pvpta-ca-us.zip",
+          "routes": 20,
+          "stops": 273,
+          "service_to": "20261030"
+        },
+        {
+          "operator": "Lawndale Beat",
+          "url": "http://data.trilliumtransit.com/gtfs/cityoflawndale-ca-us/cityoflawndale-ca-us.zip",
+          "routes": 4,
+          "stops": 44,
+          "service_to": "20261101"
+        },
+        {
+          "operator": "Big Blue Bus",
+          "url": "http://gtfs.bigbluebus.com/current.zip",
+          "routes": 33,
+          "stops": 911,
+          "service_to": "20260808"
+        },
+        {
+          "operator": "Simi Valley Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/simivalley-ca-us/simivalley-ca-us.zip",
+          "routes": 6,
+          "stops": 204,
+          "service_to": "20301231"
+        },
+        {
+          "operator": "Pasadena Transit",
+          "url": "http://rt.pasadenatransit.net/rtt/public/utility/gtfs.aspx",
+          "routes": 21,
+          "stops": 446,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "Kern Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/kerncounty-ca-us/kerncounty-ca-us.zip",
+          "routes": 6,
+          "stops": 11,
+          "service_to": "20260627"
+        },
+        {
+          "operator": "Metrolink",
+          "url": "https://metrolinktrains.com/globalassets/about/gtfs/gtfs.zip",
+          "note": "no route shapes in feed; drawn stop to stop",
+          "routes": 12,
+          "stops": 37,
+          "service_to": "20231231"
+        },
+        {
+          "operator": "OmniTrans",
+          "url": "http://www.omnitrans.org/google/google_transit.zip",
+          "routes": 16,
+          "stops": 322,
+          "service_to": "20260809"
+        },
+        {
+          "operator": "Riverside Transit Agency",
+          "url": "http://www.riversidetransit.com/google_transit.zip",
+          "routes": 4,
+          "stops": 11,
+          "service_to": "20230909"
+        },
+        {
+          "operator": "Foothill Transit",
+          "url": "https://foothilltransit.rideralerts.com/myStop/GTFS-Zip.ashx",
+          "routes": 71,
+          "stops": 1986,
+          "service_to": "20270602"
+        },
+        {
+          "operator": "El Monte Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/elmonte-ca-us/elmonte-ca-us.zip",
+          "routes": 7,
+          "stops": 167,
+          "service_to": "20251031"
+        },
+        {
+          "operator": "Bell Gardens Trolley",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/bellgardens-ca-us/bellgardens-ca-us.zip",
+          "routes": 1,
+          "stops": 52,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Compton Renaissance",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/compton-ca-us/compton-ca-us.zip",
+          "routes": 5,
+          "stops": 127,
+          "service_to": "20221231"
+        },
+        {
+          "operator": "DowneyLINK",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/downey-ca-us/downey-ca-us.zip",
+          "routes": 6,
+          "stops": 91,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Lynwood Trolley / Breeze",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/lynwood-ca-us/lynwood-ca-us.zip",
+          "routes": 6,
+          "stops": 92,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Moorpark City Transit",
+          "url": "http://data.trilliumtransit.com/gtfs/moorparkcitytransit-ca-us/moorparkcitytransit-ca-us.zip",
+          "routes": 2,
+          "stops": 54,
+          "service_to": "20260901"
+        },
+        {
+          "operator": "Get Around Town Express",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/getaroundtownexpress-ca-us/getaroundtownexpress-ca-us.zip",
+          "routes": 2,
+          "stops": 33,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Commerce Municipal Bus Lines",
+          "url": "https://citycommbus.com/gtfs",
+          "routes": 7,
+          "stops": 225,
+          "service_to": "20301231"
+        },
+        {
+          "operator": "Long Beach Transit (LBT)",
+          "url": "https://drive.google.com/uc?export=download&id=1869EVa1z6m_iD6QmvRXyTHtYiaSUBROl",
+          "routes": 72,
+          "stops": 1877,
+          "service_to": "20260822"
+        },
+        {
+          "operator": "Los Angeles Department of Transportation (LADOT - DASH - Commuter Express)",
+          "url": "https://ladotbus.com/gtfs",
+          "routes": 97,
+          "stops": 2789,
+          "service_to": "20270630"
+        },
+        {
+          "operator": "Beach Cities Transit",
+          "url": "https://redondobeachbct.com/gtfs",
+          "routes": 4,
+          "stops": 202,
+          "service_to": "20991231"
+        },
+        {
+          "operator": "reLAXsan",
+          "url": "https://relaxsan.s3.amazonaws.com/gtfs.zip",
+          "routes": 2,
+          "stops": 6,
+          "service_to": "20260413"
+        },
+        {
+          "operator": "BurbankBus",
+          "url": "https://rideburbankbus.com/gtfs",
+          "routes": 2,
+          "stops": 47,
+          "service_to": "20991231"
+        },
+        {
+          "operator": "Montebello Bus Lines",
+          "url": "https://mbl.rideralerts.com/infopoint/gtfs-zip.ashx",
+          "routes": 8,
+          "stops": 820,
+          "service_to": "20260627"
+        },
+        {
+          "operator": "Spirit Bus",
+          "url": "https://passio3.com/montereyp/passioTransit/gtfs/google_transit.zip",
+          "routes": 4,
+          "stops": 214,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "El Segundo Transportation",
+          "url": "https://github.com/LACMTA/los-angeles-regional-gtfs/raw/main/elsegundo-ca-us/elsegundo-ca-us.zip",
+          "routes": 2,
+          "stops": 25,
+          "service_to": "20240607"
+        },
+        {
+          "operator": "Arcadia Transit",
+          "url": "https://passio3.com/ArcadiaCity/passioTransit/gtfs/google_transit.zip",
+          "routes": 3,
+          "stops": 85,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "Baldwin Park Transit",
+          "url": "https://baldwinpark.tectransit.com/api/public/fixedRoute/gtfs",
+          "routes": 13,
+          "stops": 124,
+          "service_to": "20261228"
+        },
+        {
+          "operator": "Cudahy Area Rapid Transit",
+          "url": "https://www.cityofcudahy.com/DocumentCenter/View/2041",
+          "routes": 1,
+          "stops": 31,
+          "service_to": "20260131"
+        },
+        {
+          "operator": "City of Bell (La Campana)",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/lacampana-ca-us/lacampana-ca-us.zip",
+          "routes": 1,
+          "stops": 22,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "La Puente LINK",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/lapuente-ca-us/lapuente-ca-us.zip",
+          "routes": 2,
+          "stops": 92,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "Sierra Madre Gateway Coach",
+          "url": "https://raw.githubusercontent.com/LACMTA/los-angeles-regional-gtfs/main/sierramadre-ca-us/sierramadre-ca-us.zip",
+          "routes": 2,
+          "stops": 31,
+          "service_to": "20241231"
+        },
+        {
+          "operator": "GTrans",
+          "url": "https://ridegtrans.com/gtfs.zip",
+          "routes": 16,
+          "stops": 449,
+          "service_to": "20260718"
+        },
+        {
+          "operator": "Thousand Oaks Transit - Kanan Shuttle",
+          "url": "https://data.trilliumtransit.com/gtfs/kananshuttle-ca-us/kananshuttle-ca-us.zip",
+          "routes": 2,
+          "stops": 21,
+          "service_to": "20260405"
+        },
+        {
+          "operator": "Huntington Park Express",
+          "url": "https://www.hpca.gov/DocumentCenter/View/11702",
+          "routes": 2,
+          "stops": 85,
+          "service_to": "20260531"
+        },
+        {
+          "operator": "Bellflower Bus",
+          "url": "https://gtfs.remix.com/CalITP.zip",
+          "routes": 2,
+          "stops": 59,
+          "service_to": "20260831"
+        },
+        {
+          "operator": "Ventura County Transportation Commission",
+          "url": "https://www.goventura.org/wp-content/uploads/2026/02/20260213-GMV_Schedule.zip",
+          "routes": 14,
+          "stops": 22,
+          "service_to": "20301231"
+        },
+        {
+          "operator": "Glendora Transportation Division",
+          "url": "https://www.cityofglendora.gov/files/assets/city/v/3/recreation-amp-human-services/transportation/documents/gtfs-6-2025.zip",
+          "routes": 8,
+          "stops": 32,
+          "service_to": "20260731"
+        },
+        {
+          "operator": "Rosemead Explorer",
+          "url": "https://passio3.com/rosemead/passioTransit/gtfs/google_transit.zip",
+          "routes": 2,
+          "stops": 80,
+          "service_to": "20271231"
+        },
+        {
+          "operator": "Glendale Beeline",
+          "url": "https://www.glendaleca.gov/home/showdocument?id=29549",
+          "error": "BadZipFile: File is not a zip file"
+        },
+        {
+          "operator": "Culver City Bus",
+          "url": "https://web.culvercity.org/gtfs/gtfsexport.zip",
+          "routes": 21,
+          "stops": 404,
+          "service_to": "20261213"
+        }
+      ],
+      "tiles": "data/layers/transit_stops.pmtiles",
+      "files": {
+        "GeoJSON": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_stops.geojson",
+        "CSV": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_stops.csv",
+        "GeoPackage": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_stops.gpkg",
+        "KMZ": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_stops.kmz",
+        "Shapefile": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_stops_shp.zip",
+        "DXF (CA SP 5, ft)": "https://github.com/drzkid96/fp-sign-inventory/releases/download/data-latest/transit_stops_2229.dxf"
+      }
+    },
+    "socal_caltrans_aadt": {
+      "id": "socal_caltrans_aadt",
+      "title": "SoCal state highway AADT (Caltrans 6-county, 2024)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 4623,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-12-05T12:22Z",
+      "as_of": "2026-12-05",
+      "source": {
+        "name": "Caltrans Traffic Census, 2024 AADT Workbook + Official GIS (LA, Orange, Ventura, Riverside, San Bernardino, San Diego)",
+        "agency": "Caltrans",
+        "url": "https://dot.ca.gov/programs/traffic-operations/census",
+        "license": "Public, State of California"
+      },
+      "years": {
+        "2024": 4623
+      },
+      "counties": [
+        "Los Angeles",
+        "Orange",
+        "Riverside",
+        "San Bernardino",
+        "San Diego",
+        "Ventura"
+      ],
+      "tiles": "data/layers/socal_caltrans_aadt.pmtiles",
+      "files": {
+        "GeoJSON": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_aadt.geojson",
+        "CSV": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_aadt.csv",
+        "GeoPackage": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_aadt.gpkg",
+        "KMZ": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_aadt.kmz",
+        "Shapefile": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_aadt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_aadt_2229.dxf"
+      }
+    },
+    "socal_caltrans_truck_aadt": {
+      "id": "socal_caltrans_truck_aadt",
+      "title": "SoCal highway truck AADT (Caltrans 6-county, 2024)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 2009,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-12-05T12:22Z",
+      "as_of": "2026-12-05",
+      "source": {
+        "name": "Caltrans Traffic Census, 2024 Truck Volumes Workbook + Official GIS (6 SoCal counties)",
+        "agency": "Caltrans",
+        "url": "https://dot.ca.gov/programs/traffic-operations/census",
+        "license": "Public, State of California"
+      },
+      "years": {
+        "2024": 2009
+      },
+      "counties": [
+        "Los Angeles",
+        "Orange",
+        "Riverside",
+        "San Bernardino",
+        "San Diego",
+        "Ventura"
+      ],
+      "tiles": "data/layers/socal_caltrans_truck_aadt.pmtiles",
+      "files": {
+        "GeoJSON": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_truck_aadt.geojson",
+        "CSV": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_truck_aadt.csv",
+        "GeoPackage": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_truck_aadt.gpkg",
+        "KMZ": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_truck_aadt.kmz",
+        "Shapefile": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_truck_aadt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_truck_aadt_2229.dxf"
+      }
+    },
+    "socal_caltrans_ramp_adt": {
+      "id": "socal_caltrans_ramp_adt",
+      "title": "SoCal freeway ramp ADT (Caltrans D7/D8/D11/D12)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 3648,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-12-05T12:22Z",
+      "as_of": "2026-12-05",
+      "source": {
+        "name": "Caltrans Districts 7, 8, 11 & 12 Freeway Ramp Volumes (2021-2024), matched to Caltrans SHN Postmiles",
+        "agency": "Caltrans",
+        "url": "https://dot.ca.gov/programs/traffic-operations/census",
+        "license": "Public, State of California"
+      },
+      "years": {
+        "2021": 370,
+        "2022": 1031,
+        "2023": 712,
+        "2024": 1535
+      },
+      "counties": [
+        "Los Angeles",
+        "Orange",
+        "Riverside",
+        "San Diego",
+        "Ventura"
+      ],
+      "tiles": "data/layers/socal_caltrans_ramp_adt.pmtiles",
+      "files": {
+        "GeoJSON": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_ramp_adt.geojson",
+        "CSV": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_ramp_adt.csv",
+        "GeoPackage": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_ramp_adt.gpkg",
+        "KMZ": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_ramp_adt.kmz",
+        "Shapefile": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_ramp_adt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_caltrans_ramp_adt_2229.dxf"
+      }
+    },
+    "sandiego_city_adt": {
+      "id": "sandiego_city_adt",
+      "title": "City of San Diego 24-hour counts (ADT, 2021+)",
+      "group": "volumes",
+      "geom": "point",
+      "kind": "observed",
+      "count": 2669,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-12-05T12:22Z",
+      "as_of": "2026-12-05",
+      "source": {
+        "name": "City of San Diego Open Data Traffic Volumes (2021+ observed ADT)",
+        "agency": "City of San Diego",
+        "url": "https://data.sandiego.gov/datasets/traffic-volumes/",
+        "license": "Public, City of San Diego Open Data"
+      },
+      "years": {
+        "2023": 469,
+        "2024": 1270,
+        "2025": 525,
+        "2026": 405
+      },
+      "counties": [
+        "San Diego"
+      ],
+      "tiles": "data/layers/sandiego_city_adt.pmtiles",
+      "files": {
+        "GeoJSON": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/sandiego_city_adt.geojson",
+        "CSV": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/sandiego_city_adt.csv",
+        "GeoPackage": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/sandiego_city_adt.gpkg",
+        "KMZ": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/sandiego_city_adt.kmz",
+        "Shapefile": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/sandiego_city_adt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/sandiego_city_adt_2229.dxf"
+      }
+    },
+    "socal_report_adt": {
+      "id": "socal_report_adt",
+      "title": "SoCal municipal report ADT (Ventura, Orange, LA, SD)",
+      "group": "volumes",
+      "geom": "line",
+      "kind": "observed",
+      "count": 346,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-12-05T12:22Z",
+      "as_of": "2026-12-05",
+      "source": {
+        "name": "Extracted from 2021-2026 public municipal traffic volume booklets and Engineering & Traffic Surveys (geocoded on 2024 Census TIGER roads)",
+        "agency": "Multiple SoCal Agencies (listed per record)",
+        "url": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/traffic-datasets-catalog-v1.json",
+        "license": "Public municipal engineering records"
+      },
+      "years": {
+        "2023": 52,
+        "2024": 2,
+        "2025": 118,
+        "2026": 174
+      },
+      "counties": [
+        "Los Angeles",
+        "Orange",
+        "San Diego",
+        "Ventura"
+      ],
+      "tiles": "data/layers/socal_report_adt.pmtiles",
+      "files": {
+        "GeoJSON": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_adt.geojson",
+        "CSV": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_adt.csv",
+        "GeoPackage": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_adt.gpkg",
+        "KMZ": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_adt.kmz",
+        "Shapefile": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_adt_shp.zip",
+        "DXF (CA SP 5, ft)": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_adt_2229.dxf"
+      }
+    },
+    "socal_report_speeds_85th": {
+      "id": "socal_report_speeds_85th",
+      "title": "SoCal 85th percentile speeds (6-county E&TS reports)",
+      "group": "speeds",
+      "geom": "line",
+      "kind": "observed",
+      "count": 572,
+      "dropped": {
+        "before_limit": 0,
+        "undated": 0,
+        "no_location": 0,
+        "outside_county": 0
+      },
+      "built": "2026-12-05T12:22Z",
+      "as_of": "2026-12-05",
+      "source": {
+        "name": "Extracted from 2021-2026 Engineering & Traffic Survey reports (Orange, Pomona, Culver City, Hemet, Lake Elsinore, Malibu, San Diego County TAC)",
+        "agency": "Multiple SoCal Agencies (listed per record)",
+        "url": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/traffic-datasets-catalog-v1.json",
+        "license": "Public municipal engineering records"
+      },
+      "years": {
+        "2022": 104,
+        "2023": 284,
+        "2025": 10,
+        "2026": 174
+      },
+      "counties": [
+        "Los Angeles",
+        "Orange",
+        "Riverside",
+        "San Diego"
+      ],
+      "tiles": "data/layers/socal_report_speeds_85th.pmtiles",
+      "files": {
+        "GeoJSON": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_speeds_85th.geojson",
+        "CSV": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_speeds_85th.csv",
+        "GeoPackage": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_speeds_85th.gpkg",
+        "KMZ": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_speeds_85th.kmz",
+        "Shapefile": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_speeds_85th_shp.zip",
+        "DXF (CA SP 5, ft)": "https://streetdesignstudio.github.io/streetdesign-map-data/data/downloads/socal-traffic-2026-12-05/socal_report_speeds_85th_2229.dxf"
+      }
+    }
+  }
+}

@@ -12,7 +12,7 @@ import {createRangeSource,prepareArchive} from '../public/js/map/range-source.js
 import {createCADExport} from '../public/js/map/cad-export.js';
 
 const read=path=>readFile(new URL('../'+path,import.meta.url),'utf8');
-const snapshot=JSON.parse(await read('data/reference/map/street-layer-snapshot-20261130.json'));
+const snapshot=JSON.parse(await read('data/reference/map/street-layer-snapshot-20261205.json'));
 const displayPolicy=JSON.parse(await read('public/js/map/display-policy.json'));
 const references=JSON.parse(await read('data/reference/map/basemap-layers-20261130.json')).layers;
 const base='https://streetdesignstudio.github.io/';
@@ -163,7 +163,7 @@ test('all 19 reference themes preserve their own vintage and validate all geomet
 test('20 active street layers exclude signs while all 22 source definitions and metadata remain intact',()=>{
   const original=JSON.stringify(snapshot),active=activeStreetLayers(snapshot.registry,displayPolicy);
   assert.deepEqual(displayPolicy.sign_inventory.deferred_layer_ids,['ladot_stop_yield','osm_control']);
-  assert.equal(active.length,20);assert.equal(snapshot.registry.layers.length,22);
+  assert.equal(active.length,26);assert.equal(snapshot.registry.layers.length,28);
   for(const id of displayPolicy.sign_inventory.deferred_layer_ids){
     assert.equal(active.some(layer=>layer.id===id),false);
     assert.ok(snapshot.registry.layers.find(layer=>layer.id===id));assert.ok(snapshot.index[id].tiles);
@@ -173,7 +173,7 @@ test('20 active street layers exclude signs while all 22 source definitions and 
   for(const policy of [null,{}, {sign_inventory:{deferred_layer_ids:[]}}])assert.throws(()=>activeStreetLayers(snapshot.registry,policy));
 });
 test('all 22 archived registry layers reference their actual source-layer IDs and valid MapLibre styles',()=>{
-  assert.equal(snapshot.registry.layers.length,22);
+  assert.equal(snapshot.registry.layers.length,28);
   const ids=new Set();
   for(const spec of snapshot.registry.layers){
     const group=snapshot.registry.groups.find(g=>g.id===spec.group),layers=streetStyleLayers(spec,group);

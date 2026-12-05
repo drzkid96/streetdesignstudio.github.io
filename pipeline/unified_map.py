@@ -49,7 +49,7 @@ def prepare(root, lookup):
     for source, name in [
         ('engineering-downloads-20261130.json', 'engineering-downloads.json'),
         ('engineering-layers-20261130.json', 'engineering-layers.json'),
-        ('street-layer-snapshot-20261130.json', 'street-layer-snapshot.json'),
+        ('street-layer-snapshot-20261205.json', 'street-layer-snapshot.json'),
         ('basemap-layers-20261130.json', 'basemap-layers.json'),
     ]:
         shutil.copyfile(REFERENCE / source, PUBLIC / name)
@@ -159,7 +159,7 @@ def engineering_download_catalog(archive):
 
 
 def data_catalog():
-    snapshot = read(REFERENCE / 'street-layer-snapshot-20261130.json')
+    snapshot = read(REFERENCE / 'street-layer-snapshot-20261205.json')
     archive = read(REFERENCE / 'engineering-downloads-20261130.json')
     engineering = read(REFERENCE / 'engineering-layers-20261130.json')
     web = read(REFERENCE / 'basemap-layers-20261130.json')['layers']

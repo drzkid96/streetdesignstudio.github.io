@@ -34,13 +34,13 @@ class MapSnapshotContractTests(unittest.TestCase):
     def test_street_catalog_sha256_and_layer_integrity(self):
         expected_sha, records = load_consumer_records()
         street = json.loads(
-            (ROOT / "data/reference/map/street-layer-snapshot-20261130.json").read_text(encoding="utf-8")
+            (ROOT / "data/reference/map/street-layer-snapshot-20261205.json").read_text(encoding="utf-8")
         )
         computed = hashlib.sha256(canonical_json(street["index"]).encode("utf-8")).hexdigest()
         self.assertEqual(computed, expected_sha)
 
         registry_ids = {row["id"] for row in street["registry"]["layers"]}
-        self.assertEqual(len(registry_ids), 22)
+        self.assertEqual(len(registry_ids), 28)
         self.assertEqual(registry_ids, set(street["index"].keys()))
 
         for layer_id, meta in street["index"].items():
@@ -71,7 +71,7 @@ class MapSnapshotContractTests(unittest.TestCase):
                     self.assertEqual(tile["bytes"], records[rel]["bytes"], f"Byte mismatch for {rel}")
 
     def test_cross_repo_map_data_manifest_parity(self):
-        manifest_path = MAP_DATA_REPO / "data/snapshot-20261130.json"
+        manifest_path = MAP_DATA_REPO / "data/snapshot-20261205.json"
         if not manifest_path.is_file():
             self.skipTest("Sibling streetdesign-map-data checkout not present in this environment")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -79,7 +79,7 @@ class MapSnapshotContractTests(unittest.TestCase):
         pmtiles_rows = {
             row["path"]: row for row in manifest["files"] if row["path"].endswith(".pmtiles")
         }
-        self.assertEqual(len(pmtiles_rows), 43)
+        self.assertEqual(len(pmtiles_rows), 49)
         _, records = load_consumer_records()
         self.assertEqual(set(records.keys()), set(pmtiles_rows.keys()))
         for path, row in pmtiles_rows.items():

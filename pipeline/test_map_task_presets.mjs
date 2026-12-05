@@ -6,7 +6,7 @@ import {TASK_PRESETS,resolveTaskPreset,setupMapTaskPresets} from '../public/js/m
 import {setQuery} from '../public/js/map/state.js';
 
 const read=path=>JSON.parse(readFileSync(new URL('../'+path,import.meta.url),'utf8'));
-const saved=read('data/reference/map/street-layer-snapshot-20261130.json');
+const saved=read('data/reference/map/street-layer-snapshot-20261205.json');
 const reference=read('data/reference/map/basemap-layers-20261130.json').layers;
 
 function fixture({withoutStreet=false}={}){

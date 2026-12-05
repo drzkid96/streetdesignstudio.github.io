@@ -48,7 +48,7 @@ class Cycle2WorkbenchBrowserTests(unittest.TestCase):
         map_html = build_map_html()
         counties = json.loads((ROOT / "data/reference/regional/counties.geojson").read_text(encoding="utf-8"))
         basemap = (ROOT / "data/reference/map/basemap-layers-20261130.json").read_bytes()
-        street_snap = json.loads((ROOT / "data/reference/map/street-layer-snapshot-20261130.json").read_text(encoding="utf-8"))
+        street_snap = json.loads((ROOT / "data/reference/map/street-layer-snapshot-20261205.json").read_text(encoding="utf-8"))
         places = [
             {"id": "06037", "kind": "county", "county": "06037", "name": "Los Angeles", "center": [-118.25, 34.05], "bbox": [-118.95, 33.70, -117.64, 34.82]},
             {"id": "0644000", "kind": "city", "county": "06037", "name": "Los Angeles", "center": [-118.25, 34.05], "bbox": [-118.67, 33.70, -118.15, 34.34]},

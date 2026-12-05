@@ -46,7 +46,7 @@ test('immutable export mirrors require an exact known URL, content hash and byte
 });
 
 test('only the exact complete street catalog edition enables verified immutable tile descriptors',async()=>{
-  const {index}=JSON.parse(await readFile(new URL('../data/reference/map/street-layer-snapshot-20261130.json',import.meta.url),'utf8'));
+  const {index}=JSON.parse(await readFile(new URL('../data/reference/map/street-layer-snapshot-20261205.json',import.meta.url),'utf8'));
   const spec={url:'https://streetdesignstudio.github.io/streetdesign-map-data/'+index.ladot_signals.tiles,sourceLayer:'ladot_signals'};
   const edition=await recognizeStreetCatalog(index);assert.ok(edition);assert.equal(edition.catalogSha256,STREET_CATALOG_SHA256);
   const reordered=Object.fromEntries(Object.entries(index).reverse());assert.equal(await recognizeStreetCatalog(reordered),edition);
