@@ -469,6 +469,67 @@ class TestCriticalCourseCorrectionGates(unittest.TestCase):
             self.assertGreaterEqual(off, 1.2, f"FH {a['id']} too close to / inside roadway: off={off}")
             self.assertLessEqual(off, 8.8, f"FH {a['id']} behind back-of-sidewalk: off={off}")
 
+    def test_physical_assets_streetview_and_mapillary_provenance(self) -> None:
+        import json, sqlite3
+        from pipeline.asset_inventory.build_citywide_basemap_pmtiles import _build_physical_assets_geojsonl
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            gpkg = root / "test.gpkg"
+            conn = sqlite3.connect(str(gpkg))
+            conn.execute(
+                """CREATE TABLE citywide_physical_assets (
+                    asset_uid TEXT, asset_type TEXT, code_or_subtype TEXT, lon REAL, lat REAL
+                )"""
+            )
+            conn.executemany(
+                "INSERT INTO citywide_physical_assets VALUES (?, ?, ?, ?, ?)",
+                [
+                    ("fh:both", "fire_hydrant", "", -118.3760, 34.0530),
+                    ("fh:gsv_only", "fire_hydrant", "", -118.3740, 34.0530),
+                    ("fh:veh_occ", "fire_hydrant", "", -118.3720, 34.0530),
+                    ("fh:meta_only", "fire_hydrant", "", -118.3700, 34.0530),
+                    ("fh:none", "fire_hydrant", "", -118.3680, 34.0530),
+                    ("sig:near", "traffic_signal_head", "", -118.37601, 34.05301),
+                    ("sign:stop", "mutcd_sign", "R1-1", -118.37401, 34.05301),
+                ],
+            )
+            conn.commit()
+            conn.close()
+
+            mly = root / "mly.jsonl"
+            mly.write_text(json.dumps({"cx": 0, "cy": 0, "pts": [["m1", -118.3760, 34.0530]]}) + "\n")
+            gmeta = root / "gmeta.jsonl"
+            gmeta.write_text(
+                "\n".join([
+                    json.dumps({"uid": "fh:both", "status": "OK"}),
+                    json.dumps({"uid": "fh:gsv_only", "status": "OK"}),
+                    json.dumps({"uid": "fh:veh_occ", "status": "OK"}),
+                    json.dumps({"uid": "fh:meta_only", "status": "OK"}),
+                    json.dumps({"uid": "fh:none", "status": "ZERO_RESULTS"}),
+                ]) + "\n"
+            )
+            gcv = root / "gcv.jsonl"
+            gcv.write_text(
+                "\n".join([
+                    json.dumps({"uid": "fh:both", "slo": -118.3760, "sla": 34.0530, "verdict": "gsv_cv_confirmed", "gsv_tlights": 2, "gsv_stops": 0}),
+                    json.dumps({"uid": "fh:gsv_only", "slo": -118.3740, "sla": 34.0530, "verdict": "gsv_cv_confirmed", "gsv_tlights": 0, "gsv_stops": 1}),
+                    json.dumps({"uid": "fh:veh_occ", "slo": -118.3720, "sla": 34.0530, "verdict": "gsv_occluded_by_vehicle", "gsv_tlights": 0, "gsv_stops": 0}),
+                ]) + "\n"
+            )
+
+            out_jl = root / "out.geojsonl"
+            counts = _build_physical_assets_geojsonl(
+                gpkg, out_jl, workers=1, mly_hydrants_ckpt=mly, gsv_meta_ckpt=gmeta, gsv_cv_ckpt=gcv
+            )
+            self.assertEqual(counts["verified_fh:gsv_mly_cv"], 1)
+            self.assertEqual(counts["verified_fh:gsv_cv"], 1)
+            self.assertEqual(counts["verified_fh:gsv_veh_occ"], 1)
+            self.assertEqual(counts["verified_fh:gsv_meta_only"], 1)
+            self.assertEqual(counts["verified_fh:ladwp_parkway"], 1)
+            self.assertEqual(counts["verified_sig_head:gsv_cv"], 1)
+            self.assertEqual(counts["verified_stop_sign:gsv_cv"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

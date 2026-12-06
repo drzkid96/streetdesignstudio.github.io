@@ -951,15 +951,17 @@ def _build_physical_assets_geojsonl(
     *,
     workers: int = 8,
     mly_hydrants_ckpt: Path | None = None,
+    gsv_meta_ckpt: Path | None = None,
+    gsv_cv_ckpt: Path | None = None,
 ) -> dict[str, int]:
     """Export all observed citywide physical roadside assets (streetlights, MUTCD signs, hydrants,
     utility poles, Mapillary 3D signal heads, cabinets, ped signals & signposts) to GeoJSONL.
     Enforces that EVERY fire hydrant (FH) sits strictly between curb face and back of sidewalk
-    and records honest Mapillary v4 3D street-level corroboration status per hydrant."""
+    and records honest Mapillary v4 3D + Google Street View CV verification status."""
     conn = sqlite3.connect(str(gpkg_path))
     conn.row_factory = sqlite3.Row
     rows = conn.execute(
-        """SELECT asset_type, code_or_subtype, lon, lat
+        """SELECT asset_uid, asset_type, code_or_subtype, lon, lat
            FROM citywide_physical_assets
            WHERE asset_type NOT IN ('curb_ramp', 'crosswalk')"""
     ).fetchall()
@@ -1006,6 +1008,46 @@ def _build_physical_assets_geojsonl(
             mly_grid[(int(math.floor(mx / 80.0)), int(math.floor(my / 80.0)))].append((mx, my))
         print(f"  Loaded {len(seen_mly):,} unique Mapillary v4 3D fire hydrants for corroboration", flush=True)
 
+    # Optional citywide Google Street View metadata + YOLOv10 CV checkpoints
+    gsv_meta: dict[str, dict[str, Any]] = {}
+    gm_path = gsv_meta_ckpt or Path("/tmp/gsv_fh_metadata_ckpt.jsonl")
+    if gm_path.is_file():
+        for line in gm_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                o = json.loads(line)
+                gsv_meta[str(o["uid"])] = o
+        print(f"  Loaded {len(gsv_meta):,} Google Street View metadata records", flush=True)
+
+    gsv_cv: dict[str, dict[str, Any]] = {}
+    gsv_tlight_grid: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
+    gsv_stop_grid: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
+    gc_path = gsv_cv_ckpt or Path("/tmp/gsv_visual_qa_ckpt.jsonl")
+    if gc_path.is_file():
+        for line in gc_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                o = json.loads(line)
+                gsv_cv[str(o["uid"])] = o
+                if int(o.get("gsv_tlights") or 0) > 0 or int(o.get("gsv_stops") or 0) > 0:
+                    vx, vy = wgs84_to_epsg2229(float(o["slo"]), float(o["sla"]))
+                    gk = (int(math.floor(vx / 80.0)), int(math.floor(vy / 80.0)))
+                    if int(o.get("gsv_tlights") or 0) > 0:
+                        gsv_tlight_grid[gk].append((vx, vy))
+                    if int(o.get("gsv_stops") or 0) > 0:
+                        gsv_stop_grid[gk].append((vx, vy))
+        print(f"  Loaded {len(gsv_cv):,} Google Street View YOLOv10 CV visual records", flush=True)
+
+    def _near_grid(grid: dict[tuple[int, int], list[tuple[float, float]]], lo_v: float, la_v: float, r_ft: float) -> bool:
+        if not grid:
+            return False
+        sx, sy = wgs84_to_epsg2229(lo_v, la_v)
+        gx, gy = int(math.floor(sx / 80.0)), int(math.floor(sy / 80.0))
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for mx, my in grid.get((gx + dx, gy + dy), ()):
+                    if dist_ft((sx, sy), (mx, my)) <= r_ft:
+                        return True
+        return False
+
     lbl_map = {
         "streetlight": "SL",
         "fire_hydrant": "FH",
@@ -1016,9 +1058,10 @@ def _build_physical_assets_geojsonl(
         "signpost": "SP",
     }
     counts = Counter()
-    fh_mly_corroborated = 0
+    v_counts = Counter()
     with out_path.open("w", encoding="utf-8") as fh:
         for idx, r in enumerate(rows):
+            uid = str(r["asset_uid"] or "")
             at = str(r["asset_type"])
             code = str(r["code_or_subtype"] or "").strip()
             lbl = code if (at == "mutcd_sign" and code) else lbl_map.get(at, at.upper())
@@ -1027,34 +1070,40 @@ def _build_physical_assets_geojsonl(
                 "asset_type": at,
                 "label": lbl,
             }
-            if at == "fire_hydrant" and mly_grid:
-                sx, sy = wgs84_to_epsg2229(lo, la)
-                gx, gy = int(math.floor(sx / 80.0)), int(math.floor(sy / 80.0))
-                corrob = False
-                for dx in (-1, 0, 1):
-                    for dy in (-1, 0, 1):
-                        for mx, my in mly_grid.get((gx + dx, gy + dy), ()):
-                            if dist_ft((sx, sy), (mx, my)) <= 35.0:
-                                corrob = True
-                                break
-                        if corrob:
-                            break
-                    if corrob:
-                        break
-                if corrob:
-                    props["v"] = "mly_3d"
-                    fh_mly_corroborated += 1
+            if at == "fire_hydrant":
+                mly_ok = _near_grid(mly_grid, lo, la, 35.0)
+                cv_rec = gsv_cv.get(uid)
+                meta_rec = gsv_meta.get(uid)
+                if cv_rec and cv_rec.get("verdict") == "gsv_cv_confirmed":
+                    vtag = "gsv_mly_cv" if mly_ok else "gsv_cv"
+                elif mly_ok:
+                    vtag = "mly_3d"
+                elif cv_rec and cv_rec.get("verdict") == "gsv_occluded_by_vehicle":
+                    vtag = "gsv_veh_occ"
+                elif cv_rec and cv_rec.get("verdict") == "gsv_not_detected":
+                    vtag = "gsv_unconfirmed"
+                elif meta_rec and meta_rec.get("status") == "OK":
+                    vtag = "gsv_meta_only"
                 else:
-                    props["v"] = "ladwp_parkway"
+                    vtag = "ladwp_parkway"
+                props["v"] = vtag
+                v_counts[f"fh:{vtag}"] += 1
+            elif at == "traffic_signal_head" and _near_grid(gsv_tlight_grid, lo, la, 75.0):
+                props["v"] = "gsv_cv"
+                v_counts["sig_head:gsv_cv"] += 1
+            elif at == "mutcd_sign" and code.upper().startswith("R1-1") and _near_grid(gsv_stop_grid, lo, la, 75.0):
+                props["v"] = "gsv_cv"
+                v_counts["stop_sign:gsv_cv"] += 1
             fh.write(json.dumps({
                 "type": "Feature",
                 "geometry": {"type": "Point", "coordinates": [lo, la]},
                 "properties": props,
             }, separators=(",", ":")) + "\n")
             counts[at] += 1
-    if mly_grid:
-        counts["fire_hydrant_mly_3d_corroborated"] = fh_mly_corroborated
-        print(f"  Fire hydrants corroborated by Mapillary 3D street-level (<=35 ft): {fh_mly_corroborated:,}/{counts['fire_hydrant']:,}", flush=True)
+    for vk, vv in sorted(v_counts.items()):
+        counts[f"verified_{vk}"] = vv
+    if v_counts:
+        print(f"  Street-level verification breakdown: {dict(sorted(v_counts.items()))}", flush=True)
     return dict(counts)
 
 

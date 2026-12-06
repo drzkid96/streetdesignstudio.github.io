@@ -374,7 +374,7 @@
         "physical_assets"
       ],
       "source": {
-        "name": "City of LA NavigateLA [41/107/177/178] + Live Mapillary v4 3D CV",
+        "name": "City of LA NavigateLA [41/107/177/178] + Mapillary v4 3D CV + Google Street View CV Audit",
         "url": "https://navigatela.lacity.org/"
       },
       "sourceDate": "2026-12-06 citywide harvest",
@@ -382,11 +382,11 @@
       "coverage": "100% incorporated City of Los Angeles (all 87/87 cells)",
       "count": 397387,
       "countUnit": "observed physical assets",
-      "description": "Directly observed citywide streetlights (SL), MUTCD/LADOT/Mapillary signs (incl. SIGN-OBS), fire hydrants (FH, all 60,767 snapped strictly between LA BOE curb face and back of sidewalk; 11,663 corroborated <=35 ft by Mapillary v4 3D street-level CV), utility poles (UP), overhead traffic signal heads (SIG-HD), cabinets (CAB), and pedestrian signals (PED).",
+      "description": "Directly observed citywide streetlights (SL), MUTCD/LADOT/Mapillary signs (incl. SIGN-OBS; 4,044 R1-1 STOP signs GSV CV verified), fire hydrants (FH, all 60,767 snapped strictly between curb face and back of sidewalk; 59,407 GSV outdoor coverage; 15,005 confirmed by Google Street View / Mapillary 3D CV), utility poles (UP), overhead traffic signal heads (SIG-HD; 354 GSV CV verified), cabinets (CAB), and pedestrian signals (PED).",
       "license": "Publisher terms apply; original source attribution retained",
       "warnings": [
         "All plotted records are directly observed from LA GIS or Mapillary v4 3D CV; Mapillary 3D points carry ~10–25 ft monocular SfM triangulation uncertainty.",
-        "All 60,767 LADWP fire hydrants are enforced strictly between curb face and back of sidewalk; 11,663 (19.2%) are corroborated <=35 ft (14,754 / 24.3% <=50 ft) by citywide Mapillary v4 3D street-level detections (v='mly_3d'); remaining hydrants lack Mapillary coverage (v='ladwp_parkway') and Google Street View was unavailable."
+        "All 60,767 LADWP fire hydrants are enforced strictly between curb face and back of sidewalk and tagged honestly in v: gsv_mly_cv (166), gsv_cv (3,342), mly_3d (11,497), gsv_veh_occ (677), gsv_unconfirmed (4,987), gsv_meta_only (38,760), ladwp_parkway (1,338). Raw Street View imagery was processed in memory and discarded."
       ],
       "tiles": [
         {
@@ -394,8 +394,8 @@
           "sourceLayer": "physical_assets",
           "minzoom": 16,
           "maxzoom": 16,
-          "sha256": "5d7d897edc3a2389a26015d1f7863cdaddc7ffcb93a23ec165544dd57d000a7a",
-          "bytes": 6008840,
+          "sha256": "53425945277527e8b10f1de673bab6304973d6a7e32fd2f3587c554faaebe660",
+          "bytes": 6167945,
           "bounds": [
             -118.6682,
             33.7058,
@@ -419,8 +419,8 @@
           "sourceLayer": "physical_assets",
           "minzoom": 17.5,
           "maxzoom": 16,
-          "sha256": "5d7d897edc3a2389a26015d1f7863cdaddc7ffcb93a23ec165544dd57d000a7a",
-          "bytes": 6008840,
+          "sha256": "53425945277527e8b10f1de673bab6304973d6a7e32fd2f3587c554faaebe660",
+          "bytes": 6167945,
           "bounds": [
             -118.6682,
             33.7058,

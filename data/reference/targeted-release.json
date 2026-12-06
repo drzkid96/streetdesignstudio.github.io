@@ -1,28 +1,24 @@
 {
   "version": 1,
   "repository": "StreetDesignStudio/streetdesignstudio.github.io",
-  "baseline_commit": "055283410d13a14cae2e8fb0fbe61ef23ddffe00",
-  "purpose": "Enforce fire hydrant (FH) placement strictly between curb face and back-of-sidewalk across all 60,767 LA hydrants and tag citywide Mapillary v4 3D street-level corroboration (11,663/60,767 <=35 ft).",
+  "baseline_commit": "70318988256279bffa406fcf642ff683e0137f92",
+  "purpose": "Integrate citywide Google Street View free-tier metadata (59,407/60,767 OK) and YOLOv10 multi-asset CV provenance (19,403 total street-level verified assets) into citywide_physical_assets.pmtiles and basemap-layers.json.",
   "changes": {
     "data/reference/map/basemap-layers-20261206.json": {
-      "before": "6de5af56919dfa79c8613b68d23750aad56714b2bd6ecdf787625e9b8d3fc109",
-      "after": "cae6ebcc28d8d971c2f2130166ca14409d5254f01e4735dc7e55e59851f68f3b"
+      "before": "cae6ebcc28d8d971c2f2130166ca14409d5254f01e4735dc7e55e59851f68f3b",
+      "after": "6d9075ce0be25cf5ede9e0bd4ce7f842bf3ca087bcb075ef195b00e8405fdbe9"
     },
     "data/reference/targeted-release.json": {
-      "before": "f7d0664d412d9d9a0c8a0ea950dfef0860572bba15bd4c4c9eeff71604b2a595",
+      "before": "88e63c8218c42dca8d679fa2378c7f411cfa12fdb345876779edd17a979bbe23",
       "after": "$manifest"
     },
     "pipeline/asset_inventory/build_citywide_basemap_pmtiles.py": {
-      "before": "4d04a62197fa4b6f5ca04b2fb120b5bb88330971f1350bce22d99926cbaddc94",
-      "after": "6dc71ff4c2b0492a9e36610c1eb1f8408b69eed0293227b6296bc54ed7badf40"
-    },
-    "pipeline/asset_inventory/normalize.py": {
-      "before": "a1885da31e63fb724de0d63675805101269f8043518bd84f42af9f1ed34ccc9b",
-      "after": "c286c5374b0e23e9dee6519bc8cd5310f54c846e56135a9a99f781ededcc7f87"
+      "before": "6dc71ff4c2b0492a9e36610c1eb1f8408b69eed0293227b6296bc54ed7badf40",
+      "after": "5606badbe03d2394fc564b17e6f302a68740208924b4c78189f203bbd2c8c379"
     },
     "pipeline/test_citywide_la_arterials.py": {
-      "before": "130ec3cecf489896b5646dd900eb944a4087d511eabbdbdb5e381d4719337e52",
-      "after": "9dcbc33b338fd98b892df8286be0f28afe61cf7c85fe2ad0405cf825d018855f"
+      "before": "9dcbc33b338fd98b892df8286be0f28afe61cf7c85fe2ad0405cf825d018855f",
+      "after": "f34d759d41432441373836bc38b029d87a3e403b35793949b5aead71fb0b0453"
     }
   },
   "operations": [
@@ -36,5 +32,5 @@
       ]
     }
   ],
-  "checksum": "1f60599fdc31f7947846d278a3841d1fb2cc7ad30b2cd5fc72b80d090e51ed53"
+  "checksum": "1fed97e70606bbf3fc571878cd65bb24954fd5ee3e59b1eca68564e93c5b0626"
 }
