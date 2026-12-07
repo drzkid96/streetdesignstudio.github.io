@@ -2,11 +2,11 @@
   "version": 1,
   "repository": "StreetDesignStudio/streetdesignstudio.github.io",
   "baseline_commit": "f31573f164d7e03a8de32b40de80a4a19299513a",
-  "purpose": "Master Corridor Spine Topology Enforcement R1-R8 (v5 zero-flag polish: 207.25 MB = 20.7% of 1 GB across 10 PMTiles): curb-exact red curb (149,709 segs, 0% meter/dwy conflict) & metered/dashed-amber TANS bays; 507,119 straight-curb [Curb, BSW]-contained driveways; 92,908 100%-symmetric S-442-5 curb ramps (+12,723 non-overlapping receiving, --buffer=24); gap-free BSW; curb-to-curb crosswalks (0 mid-box phantoms); 1,030,954 hard ROW-zoned physical assets (0% lane/parcel scatter); collision-free C-C dims. 10/10 Z16 audit gates PASS across 10 complex LA intersections (0 flags).",
+  "purpose": "Aerial-Precision Citywide LA Corridor Overhaul (R1-R12; 234.79 MB = 23.5% of 1 GB across 10 PMTiles): Unified divided-boulevard intersections (LA BOE [341], 2,411 divided hubs, 622 straight 6-ft raised medians, zero stray DYCL on one-way carriageways/stubs); 20,075 curb-to-curb LADOT [161] skewed crosswalks (14,083 continental/ladder, 5,747 standard 2-line, 236 decorative, 9 diagonal X scrambles) with --buffer=36 (zero Z16 tile-seam chops); 34,346 CA MUTCD 5+ ft approach limit lines; ruler-straight block-centered DYCL & lane lines; curb-side bus ([158]: 679 runs) & Class II/IV bike lanes ([157]: 11,448 runs; 1,804 Class III suppressed); 520,776 100%-authoritative LA BOE driveways ([327]+[323]+[325], zero Mapillary guesses); 93,607 symmetric S-442-5 curb ramps (100% receiving coverage); 1,696 stale roadway-interior assessor parcels & 6,719 labels purged; 35,404 parking/sweeping labels strictly on curb/parkway edges. 16/16 UNMASKED Z16 audit gates PASS across all 10 complex LA intersections (0 flags) + pixel-for-pixel LARIAC6 4-inch aerial visual verification.",
   "changes": {
     "data/reference/map/basemap-layers-20261206.json": {
       "before": "8be86d543743b3deeb48d901f10e166bc6132cbf8c9b7e6d7d18026c5c9758e0",
-      "after": "73409b061e7ac1e6bb9d438e0fd738b846624d457cf1187f9f62371dfabc44ec"
+      "after": "a9248bad6789676747541e97ebe34639f5a16d76c1054c9d3b60cffb4fa4cba2"
     },
     "data/reference/targeted-release.json": {
       "before": "08a1d04c2eb5086bb54a51606db450b8aa93df92c969f95c84227294d11a8269",
@@ -14,15 +14,19 @@
     },
     "docs/quality/corridor-cad-topology-rules.md": {
       "before": "941c5b657016165728970fa087db2f8e4ec918453939ebb3197303f5bc68ff24",
-      "after": "5a5dff196b08df4ae1d7138565b246b10b381c420599d4db5940a0d78b2792e6"
+      "after": "95c87fe9957da3454645fe757f906633ea2ddca6bd258689a42887ea3d3f7304"
     },
     "pipeline/asset_inventory/build_citywide_basemap_pmtiles.py": {
       "before": "0a0f2e378f1e31c97e308b545bba266211d0dd6f26a99225b458ba623994a325",
       "after": "460d3371f7c328b7d260e1abdef0acd20ed2edada84f260b8aed626612aecc18"
     },
+    "pipeline/asset_inventory/corridor_aerial_precision.py": {
+      "before": null,
+      "after": "63720135bfca80ab537b3ed285deeb51f381b1e563b8509d27a5760ac28eebb1"
+    },
     "pipeline/asset_inventory/corridor_topology_audit.py": {
       "before": null,
-      "after": "47add65bee614566d187440f820e41a7a5c44d48478c27aef2335be9657b8b0e"
+      "after": "e55d18ad65e0469980c2d4b6708f38c7afd0466530e0b3c0cb133741d425966b"
     },
     "pipeline/asset_inventory/corridor_topology_closure.py": {
       "before": null,
@@ -58,7 +62,7 @@
     },
     "pipeline/test_citywide_la_arterials.py": {
       "before": "b12b90a558e53f0eb97ca0646c88c8295eca68ac90481aaa293d3ec190ff6abc",
-      "after": "29395c8f9dd58d3fe918f3637609992cb6932c656069e99866037041b70641f1"
+      "after": "3cde757b7dc62c2928fba7112cc7f446cb4a497497098c3732233ea241b4390f"
     },
     "public/js/map/data-utils.js": {
       "before": "15ebe21c691a69330a485c23882aa7018d5a01f0d559bfcc5d6579a8b0234188",
@@ -80,5 +84,5 @@
       ]
     }
   ],
-  "checksum": "901053d3bcc8b15f0e712333e5334edf26f362dd5911a8276296b0f053f0988a"
+  "checksum": "65153d40b6ef93f87d6075cd201686c36c5247f0fc60847c6407f205d8d58a56"
 }

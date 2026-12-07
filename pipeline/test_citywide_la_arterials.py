@@ -1082,9 +1082,64 @@ class TestCriticalCourseCorrectionGates(unittest.TestCase):
         self.assertIsNotNone(s_clr)
         self.assertTrue(s_clr <= 38.0 or s_clr >= 62.0)
 
+    def test_corridor_aerial_precision_engines(self) -> None:
+        from pipeline.asset_inventory.corridor_aerial_precision import (
+            build_raised_median_polygon_lines,
+            build_scramble_x_coords,
+            build_skewed_crosswalk_coords,
+            parse_bus_lane_active_dirs,
+            parse_ladot_161_marking,
+        )
+
+        # 1. Authoritative LADOT [161] Marking Type + Color + Control parser
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Crosswalk Color: White\\nControl Type: Signal\\nMarking Type: Standard", "Color": 0, "Control": 1}),
+            ("crosswalk_std", "standard", "white", True),
+        )
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Marking Type: Scramble", "Color": 0, "Control": 1}),
+            ("crosswalk_scramble", "scramble", "white", True),
+        )
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Marking Type: Continental", "Color": 1, "Control": 1, "CrossType": "Yellow Controlled Crosswalk"}),
+            ("crosswalk", "continental", "yellow", True),
+        )
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Marking Type: Decorative", "Color": 0, "Control": 1}),
+            ("crosswalk_dec", "decorative", "white", True),
+        )
+
+        # 2. Directional curb-side bus priority lane parser
+        self.assertEqual(parse_bus_lane_active_dirs(1, "NB At All Times"), {"NB"})
+        self.assertEqual(parse_bus_lane_active_dirs(2, "EB/WB 7:00 AM - 9:00 AM"), {"EB", "WB"})
+
+        # 3. Skewed curb-to-curb crosswalk geometry (Standard = 2 parallel lines; Continental = bars along out_dir)
+        std_lns, e0, e1 = build_skewed_crosswalk_coords((0.0, 0.0), (50.0, 20.0), (0.0, 1.0), "crosswalk_std", "standard")
+        self.assertEqual(len(std_lns), 2)
+        cont_lns, _, _ = build_skewed_crosswalk_coords((0.0, 0.0), (50.0, 20.0), (0.0, 1.0), "crosswalk", "continental")
+        self.assertGreaterEqual(len(cont_lns), 10)
+        dec_lns, _, _ = build_skewed_crosswalk_coords((0.0, 0.0), (50.0, 0.0), (0.0, 1.0), "crosswalk_dec", "decorative")
+        self.assertEqual(len(dec_lns), 4)
+
+        # 4. Diagonal Pedestrian Scramble "X" reconstruction from 4 perimeter crosswalks
+        perim = [
+            {"e0": (-35.0, 35.0), "e1": (35.0, 35.0)},
+            {"e0": (35.0, 35.0), "e1": (35.0, -35.0)},
+            {"e0": (35.0, -35.0), "e1": (-35.0, -35.0)},
+            {"e0": (-35.0, -35.0), "e1": (-35.0, 35.0)},
+        ]
+        x_lines = build_scramble_x_coords(perim, 0.0, 0.0)
+        self.assertEqual(len(x_lines), 4)  # 2 diagonal pairs = 4 lines
+
+        # 5. Rounded-nose raised median curb loop
+        med_loop = build_raised_median_polygon_lines([(0.0, 0.0), (120.0, 0.0)], half_width_ft=3.75)
+        self.assertIsNotNone(med_loop)
+        self.assertGreaterEqual(len(med_loop), 12)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

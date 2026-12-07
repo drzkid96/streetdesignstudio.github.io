@@ -112,8 +112,8 @@
           "width": 2.8,
           "zoomWidth": true,
           "opacity": 0.92,
-          "sha256": "f2a90cf523b060bdc222552c01ddfdecbe17f35cf94be522d25eb611e21a45c3",
-          "bytes": 2331793,
+          "sha256": "3acb818305ece223e7bfc13c1ff134642f53657642cde14340a829bbfe1f7a47",
+          "bytes": 2152991,
           "bounds": [
             -118.6682,
             33.7058,
@@ -139,8 +139,8 @@
           "width": 3.0,
           "zoomWidth": true,
           "opacity": 0.95,
-          "sha256": "f2a90cf523b060bdc222552c01ddfdecbe17f35cf94be522d25eb611e21a45c3",
-          "bytes": 2331793,
+          "sha256": "3acb818305ece223e7bfc13c1ff134642f53657642cde14340a829bbfe1f7a47",
+          "bytes": 2152991,
           "bounds": [
             -118.6682,
             33.7058,
@@ -212,8 +212,8 @@
             "lbl_ppd": "#6D28D9",
             "lbl_reg": "#0F766E"
           },
-          "sha256": "f2a90cf523b060bdc222552c01ddfdecbe17f35cf94be522d25eb611e21a45c3",
-          "bytes": 2331793,
+          "sha256": "3acb818305ece223e7bfc13c1ff134642f53657642cde14340a829bbfe1f7a47",
+          "bytes": 2152991,
           "bounds": [
             -118.6682,
             33.7058,
@@ -257,8 +257,8 @@
           "minzoom": 16.5,
           "maxzoom": 16,
           "color": "#B45309",
-          "sha256": "f2a90cf523b060bdc222552c01ddfdecbe17f35cf94be522d25eb611e21a45c3",
-          "bytes": 2331793,
+          "sha256": "3acb818305ece223e7bfc13c1ff134642f53657642cde14340a829bbfe1f7a47",
+          "bytes": 2152991,
           "bounds": [
             -118.6682,
             33.7058,
@@ -351,8 +351,8 @@
           "maxzoom": 16,
           "color": "#64748B",
           "fillOpacity": 0.03,
-          "sha256": "82d9a9e3239297edf040d1f36f1f372e81504d8cc218f3813185e6737346f52a",
-          "bytes": 69222373,
+          "sha256": "d84cf869e05150d021dc03b065994a14b6affb3facd87349dfe6dfc1ded1f3f6",
+          "bytes": 69777715,
           "bounds": [
             -118.6682,
             33.7058,
@@ -370,8 +370,8 @@
           "width": 0.9,
           "zoomWidth": true,
           "opacity": 0.8,
-          "sha256": "82d9a9e3239297edf040d1f36f1f372e81504d8cc218f3813185e6737346f52a",
-          "bytes": 69222373,
+          "sha256": "d84cf869e05150d021dc03b065994a14b6affb3facd87349dfe6dfc1ded1f3f6",
+          "bytes": 69777715,
           "bounds": [
             -118.6682,
             33.7058,
@@ -449,8 +449,8 @@
             "PUBLIC": "#1E40AF",
             "VACANT": "#78716C"
           },
-          "sha256": "152d004ca456308794b917e678696fb7f5003c733a2c6983efcbc0596001cdd3",
-          "bytes": 7900463,
+          "sha256": "33844d8a5b8160b60fe83baf944e42499eafe8c6b9b09a790244ab9b08291925",
+          "bytes": 14907009,
           "bounds": [
             -118.6682,
             33.7058,
@@ -490,8 +490,8 @@
           "sourceLayer": "driveways_90deg",
           "minzoom": 15,
           "maxzoom": 16,
-          "sha256": "f23a823121916364070f4a08df57e54028cf93bc98871ec61445b81281d06185",
-          "bytes": 23390616,
+          "sha256": "bf1b8f7e210a07ba5628be309af7451da50e3f624d9cefad98065b981a1eb513",
+          "bytes": 38102819,
           "bounds": [
             -118.6682,
             33.7058,
@@ -515,8 +515,8 @@
           "sourceLayer": "driveways_90deg",
           "minzoom": 15,
           "maxzoom": 16,
-          "sha256": "f23a823121916364070f4a08df57e54028cf93bc98871ec61445b81281d06185",
-          "bytes": 23390616,
+          "sha256": "bf1b8f7e210a07ba5628be309af7451da50e3f624d9cefad98065b981a1eb513",
+          "bytes": 38102819,
           "bounds": [
             -118.6682,
             33.7058,
@@ -545,7 +545,7 @@
         "name": "City of LA BOE Driveways [325] (379,525) + LA BOE Driveway Sides (104,076) + LA BOE Alley Sidewalks [323] (4,215) + Mapillary v4 3D Driveways (58,135)",
         "url": "https://services5.arcgis.com/7nsPwEMP38bSkCjy/arcgis/rest/services/Sidewalks_Mapped_Areas/FeatureServer"
       },
-      "sourceDate": "2026-12-07 R3 straight-curb [Curb, BSW]-contained 90\u00b0 driveways",
+      "sourceDate": "2026-12-07 R12 100% authoritative LA BOE [327]+[325]+[323] driveways (zero Mapillary guesses)",
       "extractedAt": "2026-12-07",
       "coverage": "Primarily City of Los Angeles mapped coverage",
       "downloads": {
@@ -553,9 +553,9 @@
         "dxf": "https://drive.google.com/file/d/13o9faEyPVomDyQbsdkmPs6QE1PR20sCs/view?usp=drivesdk",
         "shp": "https://drive.google.com/file/d/1gs1cPbPnbZ378c6kp-_Zy8HbBxyfiHam/view?usp=drivesdk"
       },
-      "count": 507119,
+      "count": 520776,
       "countUnit": "90-degree driveway openings",
-      "description": "Rule R3 straight-curb, [Curb, BSW]-contained 90-degree driveways (507,119 openings: 361,755 LA BOE [325] + 89,087 BOE sides + 3,663 BOE Alley [323] + 52,614 Mapillary 3D). Hard ban enforced on curved curb returns (R <= 50 ft), crosswalk landings (16 ft), and curb ramps (14 ft); both front corners flush on curb_face and both rear corners flush inside back_sidewalk.",
+      "description": "Rule R3/R12 straight-curb, [Curb, BSW]-contained 90-degree driveways (520,776 authoritative LA BOE openings: LA BOE [327] Drive-Sidewalk commercial aprons + [323] Alley Sidewalks + [325] Driveways; zero unverified Mapillary 3D guesses).",
       "license": "Publisher terms apply; original source attribution retained",
       "warnings": [
         "Source geometry is not maintained. Web tiles are generalized; CAD/SHP retain documented drafting tolerances.",
@@ -576,10 +576,10 @@
         "name": "LA BOE Access Ramps [322] + ramp_inventory (standardized S-442-5 symmetric templates)",
         "url": "https://navigatela.lacity.org/"
       },
-      "sourceDate": "2026-12-07 R4 standardized S-442-5 + non-overlapping crosswalk receiving ramps",
+      "sourceDate": "2026-12-07 R4/R10 symmetric S-442-5 + 100% final-crosswalk receiving ramps",
       "extractedAt": "2026-12-07",
       "coverage": "100% incorporated City of Los Angeles",
-      "count": 92908,
+      "count": 93607,
       "countUnit": "standardized curb ramps",
       "description": "Rule R4 simplified, 100% left-right symmetric LA BOE S-442-5 / Caltrans A88A standardized ADA curb ramps across 92,908 LA locations (80,185 LA BOE [322] + 12,723 verified non-overlapping crosswalk receiving ramps tagged `src=cw_receiving`; 53,110 Case A Diag, 29,990 Case C Perp, 7,022 Case F Parallel, 2,786 Case B Dual). Zero irregular wings.",
       "license": "Publisher terms apply; original source attribution retained",
@@ -592,8 +592,8 @@
           "sourceLayer": "curb_ramps",
           "minzoom": 14,
           "maxzoom": 16,
-          "sha256": "5723181c211a242310f6e1cd0cec888aac26d388bbeeaa4b605cf011e1a0a6f5",
-          "bytes": 12535423,
+          "sha256": "f3b9b32de438851649f06734a45f45d781950c3a9363014e1148289047338b4f",
+          "bytes": 7771785,
           "bounds": [
             -118.6682,
             33.7058,
@@ -620,12 +620,12 @@
         "name": "LADOT [157/158/161/296] + Google Z20 Sat CV + Mapillary 3D MUTCD Fig 3B-21(CA) + LA BOE Curbs",
         "url": "https://navigatela.lacity.org/"
       },
-      "sourceDate": "2026-12-07 R6/R8 curb-to-curb crosswalks & collision-free C-C dims",
+      "sourceDate": "2026-12-07 R9-R11 divided-boulevard medians, skewed LADOT [161] crosswalks/scrambles & curb-side bus/bike lanes",
       "extractedAt": "2026-12-07",
       "coverage": "100% incorporated City of Los Angeles",
-      "count": 496089,
+      "count": 183240,
       "countUnit": "marking assemblies",
-      "description": "28,646 curb-to-curb verified crosswalks (27,055 raycasted to actual LA BOE curb faces at 1.5-ft LADOT S-481.0 gutter clearance; zero short crosswalks), 34,075 curb-anchored 5-ft limit lines (15,890 extended to curb), 31,510 DYCLs (~2,440 CLM), 17,351 lane dividers, 7,417 LADOT bikeways (743.9 mi), 31 bus priority lanes (41.5 mi), 173 Slow Streets, 15,558 CA MUTCD arrows, 15,354 legends, 34,312 marked-lane dims, and 99,099 PC/PT curb-to-curb dims.",
+      "description": "20,075 curb-to-curb LADOT [161] crosswalks (Standard 2-line, Continental/Ladder, Decorative, Yellow School & Diagonal X Scrambles aligned parallel to cross streets), 34,346 synchronized 5-ft approach limit lines, curb-centered DYCL & lane dividers, 622 divided-boulevard raised medians, curb-side bus priority lanes ([158]) and Class II/IV curb-side bike lanes ([157]).",
       "license": "Publisher terms apply; original source attribution retained",
       "warnings": [
         "Crosswalks are authoritative LADOT [161]; DYCL, lane dividers and limit lines are reconstructed from curb width and intersection control priors."
@@ -636,8 +636,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 14,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -662,8 +662,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 15,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -692,8 +692,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 15,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -718,8 +718,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 14,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -745,8 +745,42 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 15,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
+          "bounds": [
+            -118.6682,
+            33.7058,
+            -118.1554,
+            34.3373
+          ],
+          "filter": [
+            "in",
+            [
+              "get",
+              "kind"
+            ],
+            [
+              "literal",
+              [
+                "crosswalk_std",
+                "crosswalk_dec",
+                "crosswalk_scramble"
+              ]
+            ]
+          ],
+          "color": "#1E293B",
+          "width": 2.0,
+          "zoomWidth": true,
+          "cap": "butt",
+          "opacity": 0.9
+        },
+        {
+          "url": "https://streetdesignstudio.github.io/streetdesign-map-data/data/basemap/2026-12-06/pavement_markings.pmtiles",
+          "sourceLayer": "pavement_markings",
+          "minzoom": 15,
+          "maxzoom": 16,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -759,21 +793,21 @@
               "get",
               "kind"
             ],
-            "crosswalk_std"
+            "median_curb"
           ],
-          "color": "#1E293B",
+          "color": "#00574A",
           "width": 2.0,
           "zoomWidth": true,
-          "cap": "butt",
-          "opacity": 0.9
+          "cap": "round",
+          "opacity": 0.95
         },
         {
           "url": "https://streetdesignstudio.github.io/streetdesign-map-data/data/basemap/2026-12-06/pavement_markings.pmtiles",
           "sourceLayer": "pavement_markings",
           "minzoom": 17,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -799,8 +833,8 @@
           "geom": "point",
           "minzoom": 17.5,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -824,8 +858,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 17,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -851,8 +885,8 @@
           "geom": "point",
           "minzoom": 17.5,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -876,8 +910,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 14,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -910,8 +944,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 14,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -937,8 +971,8 @@
           "geom": "polygon",
           "minzoom": 16,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -964,8 +998,8 @@
           "labelField": "label",
           "minzoom": 17,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -988,8 +1022,8 @@
           "sourceLayer": "pavement_markings",
           "minzoom": 14,
           "maxzoom": 16,
-          "sha256": "409cbe9534b0befd12689e55ec604e0087e8257adb20471637051c881955a6d4",
-          "bytes": 25044853,
+          "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+          "bytes": 35255136,
           "bounds": [
             -118.6682,
             33.7058,
@@ -1939,96 +1973,99 @@
       "back_sidewalk": {
         "file": "back_sidewalk_normalized.pmtiles",
         "layer": "back_sidewalk",
-        "bytes": 33585093,
-        "sha256": "fb8b453246755c51583d089957f2e42b3dc0518c5638a72d93fa611b62a348f2",
-        "gitBlobSha": "efef2c5d7cfa0004167a258782a58682563301eb",
+        "bytes": 22528637,
+        "sha256": "8f7f6902987e4ba39aa25acb4a26ac8dc32ef92d7d4be1a4920b9aa6e3073652",
+        "gitBlobSha": "1f39a7719e5038f67e2e90d67c86f4a3d17565a1",
         "minzoom": 14,
         "maxzoom": 17
       },
       "driveways_90deg": {
         "file": "driveways_90deg.pmtiles",
         "layer": "driveways_90deg",
-        "bytes": 24220613,
-        "sha256": "3c991004820e60d7e14fdfe52422b217d280657441650033c3a426f99f32b220",
-        "gitBlobSha": "94b35be39854e57b3df928e60636712a55ca30c2",
+        "bytes": 38102819,
+        "sha256": "bf1b8f7e210a07ba5628be309af7451da50e3f624d9cefad98065b981a1eb513",
+        "gitBlobSha": "e34ae9afb60f41d82d04ed6304f246681dee8290",
         "minzoom": 15,
         "maxzoom": 17
       },
       "curb_ramps": {
         "file": "curb_ramps_standardized.pmtiles",
         "layer": "curb_ramps",
-        "bytes": 13741279,
-        "sha256": "099f23b52687aed75beb17a476b32274c9e73a058857765d0d8f44402f5a6e88",
-        "gitBlobSha": "d9cd922fbc1c3153d9f3af668cf410cfff1f9126",
+        "bytes": 7771785,
+        "sha256": "f3b9b32de438851649f06734a45f45d781950c3a9363014e1148289047338b4f",
+        "gitBlobSha": "fe370f3743aa9b66cca974d99092a798b50b309b",
         "minzoom": 14,
         "maxzoom": 17
       },
       "pavement_markings": {
         "file": "pavement_markings.pmtiles",
         "layer": "pavement_markings",
-        "bytes": 14577848,
-        "sha256": "ec41478f5d4bdae90a6eddb6bec0a8da5b5c198121aaec1bd0233b070fac1447",
-        "gitBlobSha": "b17d0f9039739d19d9fde621580d070342c65543",
+        "bytes": 35255136,
+        "sha256": "855d99281512c3cf5fc92b5353556c09118c386c9943a64631f2c97d5f3076dc",
+        "gitBlobSha": "e5008f1a2f411cf6c2c6a82223c59a88174e1cde",
         "minzoom": 14,
         "maxzoom": 17
       },
       "physical_assets": {
         "file": "citywide_physical_assets.pmtiles",
         "layer": "physical_assets",
-        "bytes": 16141319,
-        "sha256": "386cccac26985352df96cd850b546b9ae750c51e96706e722f9b5f5db4534a27",
-        "gitBlobSha": "1f752191e8a6c54ddf1d9c5fda3d1db21dd633d7",
+        "bytes": 16707130,
+        "sha256": "e1f24d8d9bbf778d869b1a72ae8b00403e72afde00119c2d78a8d9ed5d92fe9e",
+        "gitBlobSha": "aa0a40e4b46e96fbddba875b3a7ba1cddf92d496",
         "minzoom": 15,
         "maxzoom": 17
       },
       "parcels": {
         "file": "parcels_la.pmtiles",
         "layer": "parcels",
-        "bytes": 69222373,
-        "sha256": "82d9a9e3239297edf040d1f36f1f372e81504d8cc218f3813185e6737346f52a",
-        "gitBlobSha": "281d6856de61af06f42e7e367c392bf8455d99f9",
+        "bytes": 69777715,
+        "sha256": "d84cf869e05150d021dc03b065994a14b6affb3facd87349dfe6dfc1ded1f3f6",
+        "gitBlobSha": "54f51413c1c1218ebadc26b5b92464a4696b5c25",
         "minzoom": 15,
         "maxzoom": 16
       },
       "parcel_labels": {
         "file": "parcel_labels_la.pmtiles",
         "layer": "parcel_labels",
-        "bytes": 7900463,
-        "sha256": "152d004ca456308794b917e678696fb7f5003c733a2c6983efcbc0596001cdd3",
-        "gitBlobSha": "6deb9b4aff061762d8eb68419f352675b6f3fb10",
+        "bytes": 14907009,
+        "sha256": "33844d8a5b8160b60fe83baf944e42499eafe8c6b9b09a790244ab9b08291925",
+        "gitBlobSha": "1f2e92648e181c4aa04f93849ee31fc2259fbc11",
         "minzoom": 16,
         "maxzoom": 16
       },
       "red_curb": {
         "file": "red_curbs_la.pmtiles",
         "layer": "red_curb",
-        "bytes": 11011713,
-        "sha256": "bd656d621b5a21a86c26f8020ffe5625c5da28dfbb23d8cdc138a25b54c228dd",
-        "gitBlobSha": "fe51d4168e76c205ac7076c65ac557b587036933",
+        "bytes": 6630552,
+        "sha256": "fdc487232744c674b77ea8e22174e5bb3603dace3b98f993ab0785c57cc712b6",
+        "gitBlobSha": "1b17f0039387b7cf1f22131a2ddd0a7d5834d383",
         "minzoom": 15,
         "maxzoom": 16
       },
       "parking_restrictions": {
         "file": "parking_restrictions_la.pmtiles",
         "layer": "parking_restrictions",
-        "bytes": 1930062,
-        "sha256": "af739e30495c712ff9fe69763e255de713891b8216d20d7e199b103ca6055c87",
-        "gitBlobSha": "b8ea17cf1d1a69330b474dc056d546b0daaadc07",
+        "bytes": 2152991,
+        "sha256": "3acb818305ece223e7bfc13c1ff134642f53657642cde14340a829bbfe1f7a47",
+        "gitBlobSha": "9bc69f855f4a6eec3c3ec3f5866e289367f4857e",
         "minzoom": 15,
         "maxzoom": 16
       }
     },
     "featureCounts": {
-      "back_sidewalk_polylines": 918219,
-      "driveways_90deg_lines": 914660,
-      "driveways_90deg_openings": 228665,
-      "curb_ramps_lines": 240558,
-      "curb_ramps_standardized": 80186,
+      "back_sidewalk_polylines": 970272,
+      "driveways_90deg_lines": 1041552,
+      "driveways_90deg_openings": 520776,
+      "curb_ramps_lines": 374428,
+      "curb_ramps_standardized": 93607,
       "pavement_markings": {
-        "crosswalk": 22361,
-        "limit_line": 34075,
-        "double_yellow": 27410,
-        "lane_line": 21065
+        "crosswalk": 20075,
+        "limit_line": 34346,
+        "double_yellow": 90549,
+        "lane_line": 25521,
+        "median_curb": 622,
+        "bus_lane": 679,
+        "bikeway": 11448
       },
       "physical_assets": {
         "streetlight": 225271,
@@ -2040,36 +2077,6 @@
         "pavement_marking": 643,
         "pedestrian_signal_equipment": 427,
         "signpost": 257
-      },
-      "parcels": 824467,
-      "parcel_labels": 668257,
-      "parcel_land_use": {
-        "RESIDENTIAL": 539866,
-        "APARTMENTS": 40449,
-        "VACANT": 27424,
-        "COMMERCIAL": 22898,
-        "INDUSTRIAL": 12370,
-        "SCHOOL": 7533,
-        "PARK": 6739,
-        "PARKING": 6117,
-        "PUBLIC": 5501,
-        "OFFICE": 5226,
-        "CHURCH": 2022,
-        "HOSPITAL": 198
-      },
-      "red_curb": {
-        "red_curb_cited": 211387,
-        "red_curb_bus": 1300,
-        "red_curb_hydrant": 46567
-      },
-      "parking_restrictions": {
-        "line_tans": 897,
-        "lbl_tans": 897,
-        "line_meter": 5029,
-        "lbl_meter": 5031,
-        "lbl_sweep": 29739,
-        "lbl_ppd": 3939,
-        "lbl_reg": 476
       }
     }
   }
