@@ -522,13 +522,16 @@ class TestCriticalCourseCorrectionGates(unittest.TestCase):
             counts = _build_physical_assets_geojsonl(
                 gpkg, out_jl, workers=1, mly_hydrants_ckpt=mly, gsv_meta_ckpt=gmeta, gsv_cv_ckpt=gcv
             )
-            self.assertEqual(counts["verified_fh:gsv_mly_cv"], 1)
-            self.assertEqual(counts["verified_fh:gsv_cv"], 1)
-            self.assertEqual(counts["verified_fh:gsv_veh_occ"], 1)
-            self.assertEqual(counts["verified_fh:gsv_meta_only"], 1)
-            self.assertEqual(counts["verified_fh:ladwp_parkway"], 1)
-            self.assertEqual(counts["verified_sig_head:gsv_cv"], 1)
-            self.assertEqual(counts["verified_stop_sign:gsv_cv"], 1)
+            # 2026-12-07 rules/data-sources.md: Google Street View checkpoints MUST be ignored (ZERO gsv_* tags!)
+            self.assertEqual(counts["verified_fh:mly_3d"], 1)
+            self.assertEqual(counts["verified_fh:ladwp_parkway"], 4)
+            raw_out = out_jl.read_text(encoding="utf-8")
+            self.assertNotIn("gsv_", raw_out)
+            self.assertNotIn("google", raw_out.lower())
+            feats = [json.loads(ln) for ln in raw_out.splitlines() if ln.strip()]
+            vstates = [f["properties"].get("verification_state") for f in feats]
+            self.assertEqual(vstates.count("confirmed_present"), 1)
+            self.assertEqual(vstates.count("probable"), 6)
 
     def test_fire_hydrant_evicted_from_driveway_opening(self) -> None:
         import json, sqlite3
@@ -1082,9 +1085,379 @@ class TestCriticalCourseCorrectionGates(unittest.TestCase):
         self.assertIsNotNone(s_clr)
         self.assertTrue(s_clr <= 38.0 or s_clr >= 62.0)
 
+    def test_corridor_aerial_precision_engines(self) -> None:
+        from pipeline.asset_inventory.corridor_aerial_precision import (
+            build_raised_median_polygon_lines,
+            build_scramble_x_coords,
+            build_skewed_crosswalk_coords,
+            parse_bus_lane_active_dirs,
+            parse_ladot_161_marking,
+        )
+
+        # 1. Authoritative LADOT [161] Marking Type + Color + Control parser
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Crosswalk Color: White\\nControl Type: Signal\\nMarking Type: Standard", "Color": 0, "Control": 1}),
+            ("crosswalk_std", "standard", "white", True),
+        )
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Marking Type: Scramble", "Color": 0, "Control": 1}),
+            ("crosswalk_scramble", "scramble", "white", True),
+        )
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Marking Type: Continental", "Color": 1, "Control": 1, "CrossType": "Yellow Controlled Crosswalk"}),
+            ("crosswalk", "continental", "yellow", True),
+        )
+        self.assertEqual(
+            parse_ladot_161_marking({"TOOLTIP": "Marking Type: Decorative", "Color": 0, "Control": 1}),
+            ("crosswalk_dec", "decorative", "white", True),
+        )
+
+        # 2. Directional curb-side bus priority lane parser
+        self.assertEqual(parse_bus_lane_active_dirs(1, "NB At All Times"), {"NB"})
+        self.assertEqual(parse_bus_lane_active_dirs(2, "EB/WB 7:00 AM - 9:00 AM"), {"EB", "WB"})
+
+        # 3. Skewed curb-to-curb crosswalk geometry (Standard = 2 parallel lines; Continental = bars along out_dir)
+        std_lns, e0, e1 = build_skewed_crosswalk_coords((0.0, 0.0), (50.0, 20.0), (0.0, 1.0), "crosswalk_std", "standard")
+        self.assertEqual(len(std_lns), 2)
+        cont_lns, _, _ = build_skewed_crosswalk_coords((0.0, 0.0), (50.0, 20.0), (0.0, 1.0), "crosswalk", "continental")
+        self.assertGreaterEqual(len(cont_lns), 10)
+        dec_lns, _, _ = build_skewed_crosswalk_coords((0.0, 0.0), (50.0, 0.0), (0.0, 1.0), "crosswalk_dec", "decorative")
+        self.assertEqual(len(dec_lns), 4)
+
+        # 4. Diagonal Pedestrian Scramble "X" reconstruction from 4 perimeter crosswalks
+        perim = [
+            {"e0": (-35.0, 35.0), "e1": (35.0, 35.0)},
+            {"e0": (35.0, 35.0), "e1": (35.0, -35.0)},
+            {"e0": (35.0, -35.0), "e1": (-35.0, -35.0)},
+            {"e0": (-35.0, -35.0), "e1": (-35.0, 35.0)},
+        ]
+        x_lines = build_scramble_x_coords(perim, 0.0, 0.0)
+        self.assertEqual(len(x_lines), 4)  # 2 diagonal pairs = 4 lines
+
+        # 5. Rounded-nose raised median curb loop
+        med_loop = build_raised_median_polygon_lines([(0.0, 0.0), (120.0, 0.0)], half_width_ft=3.75)
+        self.assertIsNotNone(med_loop)
+        self.assertGreaterEqual(len(med_loop), 12)
+
+    def test_charter_20261207_observed_ramps_arcs_romans_and_verification(self) -> None:
+        import math
+        from pipeline.asset_inventory.curb_return_arcs import (
+            extract_curb_returns_from_polyline_xy,
+            fit_circular_arc_primitive,
+        )
+        from pipeline.asset_inventory.exhaustive_driveways import SegmentSpatialIndex, _ll
+        from pipeline.asset_inventory.export import CAD_TEXT_HEIGHT, CAD_TEXT_STYLE, export_blocklab_transfer, export_dxf
+        from pipeline.asset_inventory.observed_curb_ramps import classify_observed_ramp_polygon_xy
+        from pipeline.asset_inventory.standardized_curb_ramps import PolylineCurbIndex
+
+        # 1. Observed curb ramp preserves REAL asymmetric wings & skips standard_plan_label when unmatched!
+        curb_idx = SegmentSpatialIndex(60.0)
+        curb_idx.add_polyline_wgs84([_ll(-40.0, 0.0), _ll(40.0, 0.0)])
+        pidx = PolylineCurbIndex(60.0)
+        pidx.add_polyline_xy([(-40.0, 0.0), (40.0, 0.0)])
+        bsw_idx = SegmentSpatialIndex(60.0)
+        bsw_idx.add_polyline_wgs84([_ll(-40.0, 12.0), _ll(40.0, 12.0)])
+
+        # Asymmetric ramp: left flare 4.5 ft, right flare 1.0 ft -> wing_asymmetry = 3.5 ft (> 1.0 ft) -> NO S-442-5 label!
+        asym_ring = [(-6.5, 0.0), (3.0, 0.0), (2.0, 5.0), (-2.0, 5.0), (-6.5, 0.0)]
+        rec_asym = classify_observed_ramp_polygon_xy(asym_ring, curb_idx, pidx, bsw_idx)
+        self.assertIsNotNone(rec_asym)
+        self.assertGreater(rec_asym["wing_asymmetry_ft"], 2.0)
+        self.assertIsNone(rec_asym["standard_plan_label"])
+        self.assertAlmostEqual(rec_asym["observed_width_ft"], 9.5, delta=0.2)
+
+        # Standard-matching symmetric ramp: throat 4.0 ft, depth 5.0 ft, left=2.0 ft, right=2.0 ft -> S-442-5 matched!
+        sym_ring = [(-4.0, 0.0), (4.0, 0.0), (2.0, 5.0), (-2.0, 5.0), (-4.0, 0.0)]
+        rec_sym = classify_observed_ramp_polygon_xy(sym_ring, curb_idx, pidx, bsw_idx)
+        self.assertIsNotNone(rec_sym)
+        self.assertLessEqual(rec_sym["wing_asymmetry_ft"], 0.5)
+        self.assertIn("S-442-5", rec_sym["standard_plan_label"] or "")
+
+        # 2. True circular-arc curb return fitter (R = 23.4 ft non-standard -> exact radius preserved, no forced std label!)
+        r_true = 23.4
+        arc_pts = [(r_true * math.cos(math.radians(a)), r_true * math.sin(math.radians(a))) for a in range(0, 91, 10)]
+        prim = fit_circular_arc_primitive(arc_pts, tan_in_vec=(0.0, 1.0), tan_out_vec=(-1.0, 0.0))
+        self.assertIsNotNone(prim)
+        self.assertAlmostEqual(prim["radius_ft"], r_true, delta=0.15)
+        self.assertLessEqual(prim["rms_ft"], 0.05)
+        self.assertFalse(prim["non_tangent"])
+        self.assertEqual(prim["standard_plan_label"], "")  # 23.4 ft is > 1.0 ft from 20 and 25 ft!
+        self.assertAlmostEqual(abs(prim["bulge"]), math.tan(math.pi / 8.0), delta=0.02)
+
+        # Polyline with straight approaches + curved corner extracts true arc
+        full_poly = [(r_true, -40.0), (r_true, -10.0)] + arc_pts + [(-10.0, r_true), (-40.0, r_true)]
+        extracted = extract_curb_returns_from_polyline_xy(full_poly)
+        self.assertEqual(len(extracted), 1)
+        self.assertAlmostEqual(extracted[0]["radius_ft"], r_true, delta=0.25)
+
+        # 3. CAD DXF export enforces ROMANS (romans.shx) at height 3.25 + true DXF ARC entity!
+        assets = [
+            {
+                "id": "s1", "asset_type": "mutcd_sign", "confidence": 0.9,
+                "geometry": {"type": "Point", "coordinates": [-118.437, 34.0498]},
+                "attributes": {"mutcd_code": "R2-1"},
+                "normalized": {"cad_layer": "E-SIGN", "aci": 7, "linetype": "CONTINUOUS"},
+            },
+            {
+                "id": "a1", "asset_type": "curb_return", "confidence": 0.95,
+                "geometry": {"type": "LineString", "coordinates": [[-118.437, 34.0498], [-118.4369, 34.0499]]},
+                "attributes": {
+                    "primitive": "arc", "center_lon": -118.437, "center_lat": 34.0499,
+                    "radius_ft": 23.4, "start_angle_deg": 270.0, "end_angle_deg": 0.0,
+                },
+                "normalized": {"cad_layer": "E-CURB", "aci": 4, "linetype": "CONTINUOUS", "primitive": "arc"},
+            },
+        ]
+        dxf = export_dxf(assets, local_origin=True)
+        self.assertIn("romans.shx", dxf)
+        self.assertIn("$TEXTSTYLE\n7\nROMANS", dxf)
+        self.assertIn("$TEXTSIZE\n40\n3.2500", dxf)
+        self.assertIn("\n7\nROMANS\n", dxf)
+        self.assertIn("\n40\n3.2500\n", dxf)
+        self.assertIn("\n0\nARC\n", dxf)
+        tr = export_blocklab_transfer(assets)
+        self.assertEqual(tr["textStyle"], CAD_TEXT_STYLE)
+        self.assertEqual(tr["textHeight"], CAD_TEXT_HEIGHT)
+
+    def test_handoff_d_primitives_aerial_dxf_and_gsv_budget(self) -> None:
+        import math
+        from pipeline.asset_inventory.aerial_markings_la import _trim_polyline_ends_ft
+        from pipeline.asset_inventory.curb_face_primitives import (
+            LA_DATUM_DX_FT,
+            LA_DATUM_DY_FT,
+            close_curb_endpoint_gaps_xy,
+            decompose_curb_polyline_to_primitives_xy,
+            prune_straight_run_xy,
+            shift_geom_nad83_to_itrf_wgs84,
+        )
+        from pipeline.asset_inventory.dxf_10_sites_export import LAYER_SPEC, TEST_SITES_10
+        from pipeline.asset_inventory.gsv_targeted_verify import (
+            HARD_CAP_USD,
+            STOP_CAP_USD,
+            plan_targeted_sv_pass,
+            read_running_total_usd,
+            reserve_batch_budget,
+        )
+        from pipeline.asset_inventory.handoff_d_layers import G4_VERIFICATION_VALUES
+
+        # 1. Datum shift matches NGS NAD83(2011) -> ITRF2014(2020.1) in LA County (~3.6 ft WNW)
+        self.assertAlmostEqual(LA_DATUM_DX_FT, -3.15, places=2)
+        self.assertAlmostEqual(LA_DATUM_DY_FT, 1.75, places=2)
+        sh = shift_geom_nad83_to_itrf_wgs84({"type": "Point", "coordinates": [-118.3090, 34.0617]})
+        self.assertLess(sh["coordinates"][0], -118.3090)
+        self.assertGreater(sh["coordinates"][1], 34.0617)
+
+        # 2. Straight-run pruning eliminates redundant collinear vertices & <2ft micro-segments
+        collinear = [(0.0, 0.0), (1.0, 0.01), (10.0, 0.0), (25.0, 0.02), (50.0, 0.0)]
+        pruned = prune_straight_run_xy(collinear)
+        self.assertEqual(len(pruned), 2)
+        self.assertEqual(pruned[0], (0.0, 0.0))
+        self.assertEqual(pruned[-1], (50.0, 0.0))
+
+        # 3. Closed curb island with 4 returns decomposes into lines + 4 circular arcs without splitting a return
+        r = 20.0
+        ring = []
+        corners = [
+            (80.0 - r, 40.0 - r, 0, 90),
+            (r, 40.0 - r, 90, 180),
+            (r, r, 180, 270),
+            (80.0 - r, r, 270, 360),
+        ]
+        for cx, cy, a0, a1 in corners:
+            for a in range(a0, a1 + 1, 15):
+                ring.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a))))
+        ring.append(ring[0])
+        prims = decompose_curb_polyline_to_primitives_xy(ring)
+        arcs = [p for p in prims if p["primitive"] == "arc"]
+        self.assertEqual(len(arcs), 4)
+        for a in arcs:
+            self.assertAlmostEqual(a["arc"]["radius_ft"], r, delta=0.2)
+            self.assertLessEqual(a["arc"]["rms_ft"], 0.05)
+
+        # 4. Endpoint gap closure closes 1.5 ft gaps cleanly
+        closed_polys, gstats = close_curb_endpoint_gaps_xy([
+            [(0.0, 0.0), (40.0, 0.0)],
+            [(41.5, 0.0), (80.0, 0.0)],
+        ])
+        self.assertEqual(len(closed_polys), 1)
+        self.assertGreaterEqual(gstats.get("endpoint_pairs_closed", 0), 1)
+
+        # 5. Intersection-box lane-line trim trims 6 ft off both ends cleanly
+        trimmed = _trim_polyline_ends_ft([(0.0, 0.0), (100.0, 0.0)], trim_ft=6.0)
+        self.assertAlmostEqual(trimmed[0][0], 6.0, places=3)
+        self.assertAlmostEqual(trimmed[-1][0], 94.0, places=3)
+        self.assertEqual(_trim_polyline_ends_ft([(0.0, 0.0), (20.0, 0.0)], trim_ft=6.0), [])
+
+        # 6. G4 canonical verification enum + 10 DXF sites + clean E-CURB layer naming
+        self.assertEqual(
+            G4_VERIFICATION_VALUES,
+            {"observed_aerial", "observed_streetview", "agency_record_confirmed", "agency_record", "rule_inferred", "not_visible", "conflict"},
+        )
+        self.assertEqual(len(TEST_SITES_10), 10)
+        curb_layers = [nm for nm, _ in LAYER_SPEC if "CURB" in nm.upper()]
+        self.assertEqual(curb_layers, ["E-CURB"])
+
+        # 7. Google Street View spend cap ($130 hard / $117 90% stop) + ledger pre-write
+        self.assertEqual(HARD_CAP_USD, 130.0)
+        self.assertAlmostEqual(STOP_CAP_USD, 117.0, places=2)
+        with tempfile.TemporaryDirectory() as td:
+            led = str(Path(td) / "google_usage_ledger.csv")
+            ok1, c1, tot1 = reserve_batch_budget(led, "static_street_view", 1000, "test_batch_1")
+            self.assertTrue(ok1)
+            self.assertAlmostEqual(c1, 7.0, places=4)
+            self.assertAlmostEqual(tot1, 7.0, places=4)
+            self.assertAlmostEqual(read_running_total_usd(led), 7.0, places=4)
+            # Exceeding 90% stop threshold ($117) must be blocked cleanly BEFORE spending!
+            ok2, _c2, tot2 = reserve_batch_budget(led, "static_street_view", 16000, "would_exceed_cap")
+            self.assertFalse(ok2)
+            self.assertAlmostEqual(tot2, 7.0, places=4)
+            plan = plan_targeted_sv_pass([{"lon": -118.3, "lat": 34.05}], led)
+            self.assertIn(plan["status"], ("blocked_missing_env_key", "ready"))
+
+    def test_handoff_f_open_ramps_blocks_and_crosswalk_snap(self) -> None:
+        from pyproj import Transformer
+        from shapely.geometry import LineString, Point
+        from shapely.strtree import STRtree
+
+        from pipeline.asset_inventory.handoff_d_layers import (
+            ASSET_BLOCK_MAP,
+            _open_ramp_without_curb_edge_ft,
+        )
+        from pipeline.asset_inventory.intersection_lane_model import (
+            ARROW_BLOCK_MAP,
+            _convert_arrows_and_legends_to_blocks,
+            _snap_line_ends_to_curb,
+        )
+
+        to_ft = Transformer.from_crs(4326, 2229, always_xy=True)
+        to_ll = Transformer.from_crs(2229, 4326, always_xy=True)
+        ox, oy = to_ft.transform(-118.3090, 34.0617)
+
+        def ll(dx: float, dy: float) -> list[float]:
+            lo, la = to_ll.transform(ox + dx, oy + dy)
+            return [lo, la]
+
+        # 1. M7 open-bottom curb ramp: bottom edge on curb is removed, open U touches curb within <= 0.1 ft!
+        curb = LineString([(ox - 40.0, oy), (ox + 160.0, oy)])
+        curb_tree = STRtree([curb])
+        closed_ramp = {"type": "LineString", "coordinates": [ll(-5, 0), ll(5, 0), ll(3, 5), ll(-3, 5), ll(-5, 0)]}
+        open_ll = _open_ramp_without_curb_edge_ft(closed_ramp, curb_tree, [curb])
+        self.assertIsNotNone(open_ll)
+        assert open_ll is not None
+        open_ls = LineString([to_ft.transform(c[0], c[1]) for c in open_ll])
+        self.assertFalse(open_ls.is_ring, "M7c: ramp must be open linework, never a closed ring")
+        self.assertLess(open_ls.intersection(curb.buffer(0.4)).length, 1.8, "M7a: zero bottom edge on curb")
+        self.assertLessEqual(open_ls.distance(curb), 0.2, "M7b: ramp must touch curb within 1 ft")
+
+        # 2. M4c two-line crosswalk ends snap cleanly onto curb face (<= 0.1 ft)
+        curb_n = LineString([(ox - 40.0, oy + 40.0), (ox + 160.0, oy + 40.0)])
+        ct2 = STRtree([curb, curb_n])
+        short_xw = LineString([(ox, oy + 2.5), (ox, oy + 37.5)])
+        snapped_xw = _snap_line_ends_to_curb(short_xw, ct2, [curb, curb_n])
+        self.assertLessEqual(Point(snapped_xw.coords[0]).distance(curb), 0.1)
+        self.assertLessEqual(Point(snapped_xw.coords[-1]).distance(curb_n), 0.1)
+
+        # 3. M1a/M2/M3 arrow block reference conversion: left arrow in Lane 1 emits Point+block+rot; wrong-side dropped!
+        dy_line = LineString([(ox, oy + 19.0), (ox + 160.0, oy + 19.0)])
+        lane_line = LineString([(ox, oy + 30.0), (ox + 160.0, oy + 30.0)])
+        stop_bar = LineString([(ox, oy + 19.0), (ox, oy + 40.0)])
+        long_items = [(dy_line, "double_yellow"), (lane_line, "lane_line")]
+        long_tree = STRtree([l[0] for l in long_items])
+        stop_tree = STRtree([stop_bar])
+
+        # Valid left arrow in WB Lane 1 (north of DYCL at y=+24.5, heading west toward stop bar at x=0)
+        good_arrow = {"geometry": {"type": "Point", "coordinates": ll(45.0, 24.5)}, "properties": {"kind": "mutcd_arrow", "arrow_kind": "left"}}
+        # Bad left arrow on wrong (south) side of DYCL at y=+13.0 (lane width = 19.0 ft -> exercises M3b!)
+        bad_arrow = {"geometry": {"type": "Point", "coordinates": ll(45.0, 13.0)}, "properties": {"kind": "mutcd_arrow", "arrow_kind": "left"}}
+        out_a, _out_l, st = _convert_arrows_and_legends_to_blocks(
+            [good_arrow, bad_arrow], [], ct2, [curb, curb_n], long_tree, long_items,
+            stop_tree, [stop_bar], None, [], None, [],
+        )
+        self.assertEqual(len(out_a), 1)
+        self.assertEqual(out_a[0]["geometry"]["type"], "Point")
+        self.assertEqual(out_a[0]["properties"]["block"], ARROW_BLOCK_MAP["left"])
+        self.assertAlmostEqual(out_a[0]["properties"]["rot"], 180.0, delta=2.0)
+        self.assertGreaterEqual(st.get("arrow_dropped_m3_left_violation", 0), 1)
+
+        # 4. M1c roadside block catalog covers all standard street assets
+        for req_at in ("mutcd_sign", "traffic_signal_head", "fire_hydrant", "utility_pole", "streetlight", "street_tree"):
+            self.assertIn(req_at, ASSET_BLOCK_MAP)
+
+    def test_handoff_g_sign_codes_street_labels_and_g7_plain_cards(self) -> None:
+        from pipeline.asset_inventory.handoff_g_gates import (
+            SIGN_CODE_RE,
+            plain_sign_asset_name,
+            stamp_g7_on_props,
+            title_case_street_name,
+        )
+
+        # G5 / M10a: authentic MUTCD codes pass; generic SIGN / GUIDE / D-SIGN fail
+        for good in ("R1-1", "R2-1 (35)", "W11-2", "R30A(CA)", "S1-1", "OM3-R"):
+            self.assertIsNotNone(SIGN_CODE_RE.match(good), f"Expected valid code: {good}")
+        for bad in ("", "SIGN", "GUIDE", "D-SIGN", "POST", "UNKNOWN"):
+            self.assertIsNone(SIGN_CODE_RE.match(bad), f"Expected rejection for non-code: {bad}")
+
+        # G6: Title Case street names with spelled-out suffixes
+        self.assertEqual(title_case_street_name("W WILSHIRE BLVD"), "W Wilshire Boulevard")
+        self.assertEqual(title_case_street_name("W 6TH ST"), "W 6th Street")
+        self.assertEqual(title_case_street_name("S LA CIENEGA BLVD"), "S La Cienega Boulevard")
+        self.assertEqual(title_case_street_name("N VERMONT AVE"), "N Vermont Avenue")
+
+        # G7: Plain selection-card fields (`asset`, `basis`, `img_date`, plain `src`) + raw code moved to `debug`
+        p_stop = stamp_g7_on_props("markings", {"kind": "limit_line", "src": "lariac6_2020", "verification": "observed_aerial"})
+        self.assertEqual(p_stop["asset"], "Stop bar")
+        self.assertEqual(p_stop["basis"], "aerial")
+        self.assertIn("LARIAC6", p_stop["src"])
+        self.assertEqual(p_stop["debug"], "lariac6_2020")
+        self.assertEqual(p_stop["img_date"], "2020-02")
+
+        p_sign = stamp_g7_on_props("physical_assets", {"asset_type": "mutcd_sign", "codes": "R1-1", "src": "mapillary_v4_3d", "verification": "observed_streetview"})
+        self.assertEqual(p_sign["asset"], "Stop sign")
+        self.assertEqual(p_sign["basis"], "street_view")
+        self.assertEqual(plain_sign_asset_name("R2-1 (35)"), "Speed limit sign")
+
+    def test_handoff_i_compass_sign_facing_all_cardinals(self) -> None:
+        from shapely.geometry import LineString
+        from pipeline.asset_inventory.handoff_i_facing_dedup import compute_sign_compass_facing
+
+        ns_street = LineString([(0.0, 0.0), (0.0, 200.0)])
+        ew_street = LineString([(0.0, 0.0), (200.0, 0.0)])
+
+        # I1 canonical example: stop sign for NORTHBOUND traffic stands on EAST side (x=+25) -> facing = 180 (South), rot = 90!
+        f_nb, r_nb, s_nb = compute_sign_compass_facing(25.0, 100.0, ns_street)
+        self.assertAlmostEqual(f_nb, 180.0, delta=0.5)
+        self.assertAlmostEqual(r_nb, 90.0, delta=0.5)
+        self.assertEqual(s_nb, "right")
+        self.assertAlmostEqual((270.0 - f_nb) % 360.0, r_nb, delta=0.5)
+
+        # Southbound traffic stands on WEST side (x=-25) -> facing = 0 (North), rot = 270
+        f_sb, r_sb, s_sb = compute_sign_compass_facing(-25.0, 100.0, ns_street)
+        self.assertAlmostEqual(f_sb, 0.0, delta=0.5)
+        self.assertAlmostEqual(r_sb, 270.0, delta=0.5)
+        self.assertEqual(s_sb, "right")
+
+        # Eastbound traffic stands on SOUTH side (y=-25) -> facing = 270 (West), rot = 0
+        f_eb, r_eb, s_eb = compute_sign_compass_facing(100.0, -25.0, ew_street)
+        self.assertAlmostEqual(f_eb, 270.0, delta=0.5)
+        self.assertAlmostEqual(r_eb, 0.0, delta=0.5)
+        self.assertEqual(s_eb, "right")
+
+        # Westbound traffic stands on NORTH side (y=+25) -> facing = 90 (East), rot = 180
+        f_wb, r_wb, s_wb = compute_sign_compass_facing(100.0, 25.0, ew_street)
+        self.assertAlmostEqual(f_wb, 90.0, delta=0.5)
+        self.assertAlmostEqual(r_wb, 180.0, delta=0.5)
+        self.assertEqual(s_wb, "right")
+
+        # Median sign within 6 ft of centerline carries side='median'
+        _, _, s_med = compute_sign_compass_facing(2.0, 100.0, ns_street)
+        self.assertEqual(s_med, "median")
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
 
 
 

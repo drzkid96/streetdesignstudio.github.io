@@ -1,0 +1,373 @@
+{
+  "schema_version": "2026-12-07-handoff-d-g4",
+  "generated_utc": "2026-12-08T02:00:15Z",
+  "jurisdiction": "la_city",
+  "datum_alignment": {
+    "dx_ft": -3.15,
+    "dy_ft": 1.75,
+    "transform": "NAD83(2011)_to_ITRF2014_2020.1",
+    "primary_imagery": "LARIAC6_2020_Winter_WebMercator_RGB (z20, 0.405 ft/px)"
+  },
+  "road_segments": {
+    "total": 79182,
+    "by_functional_class": {
+      "Arterial": 16405,
+      "Collector": 12626,
+      "Local": 50137,
+      "State Surface Arterial": 14
+    },
+    "arterial_collector_scanned_lariac6_z20": 0,
+    "local_and_median_false_dycl_purged": 0
+  },
+  "intersections": {
+    "total": 43488,
+    "by_control_type": {
+      "uncontrolled": 37797,
+      "signal": 5691
+    }
+  },
+  "feature_totals": {
+    "total_features": 6278715,
+    "by_verification": {
+      "agency_record_confirmed": 467043,
+      "conflict": 876,
+      "observed_aerial": 77671,
+      "agency_record": 5258532,
+      "not_visible": 1793,
+      "rule_inferred": 127157,
+      "observed_streetview": 345643
+    },
+    "missing_g4_attributes": 0,
+    "google_src_attributed": 0,
+    "total_pmtiles_bytes": 397732675
+  },
+  "google_api_ledger": {
+    "cap_usd": 130.0,
+    "stop_threshold_usd": 117.0,
+    "spent_usd": 0.0,
+    "status": "blocked_missing_env_key"
+  },
+  "by_asset_layer": {
+    "curb_face.pmtiles": {
+      "features": 298272,
+      "bytes": 58810320,
+      "by_verification": {
+        "agency_record_confirmed": 297758,
+        "conflict": 438,
+        "observed_aerial": 76
+      },
+      "top_sources": {
+        "LA County LARIAC6 2020 aerial and LA Bureau of Engineering": 298272
+      },
+      "top_kinds": {
+        "line": 172097,
+        "arc": 126175
+      }
+    },
+    "curb_returns_arcs.pmtiles": {
+      "features": 126175,
+      "bytes": 39373817,
+      "by_verification": {
+        "agency_record_confirmed": 125695,
+        "conflict": 438,
+        "observed_aerial": 42
+      },
+      "top_sources": {
+        "LA County LARIAC6 2020 aerial and LA Bureau of Engineering": 126175
+      },
+      "top_kinds": {
+        "arc": 126175
+      }
+    },
+    "pavement_markings.pmtiles": {
+      "features": 53536,
+      "bytes": 9902565,
+      "by_verification": {
+        "observed_aerial": 27097,
+        "agency_record": 26439
+      },
+      "top_sources": {
+        "City of Los Angeles agency records": 26439,
+        "LA County LARIAC6 2020 aerial": 13604,
+        "LA County LARIAC6 2020 aerial and LADOT records": 13493
+      },
+      "top_kinds": {
+        "crosswalk": 14083,
+        "bikeway": 9807,
+        "pavement_legend": 8880,
+        "double_yellow": 7837,
+        "crosswalk_std": 5747,
+        "limit_line": 4115,
+        "lane_line": 1118,
+        "median_curb": 622
+      }
+    },
+    "pavement_markings_inferred.pmtiles": {
+      "features": 71837,
+      "bytes": 8335669,
+      "by_verification": {
+        "not_visible": 1123,
+        "rule_inferred": 65312,
+        "observed_aerial": 5402
+      },
+      "top_sources": {
+        "Intersection lane model estimate": 71837
+      },
+      "top_kinds": {
+        "limit_line": 39791,
+        "lane_line": 30923,
+        "double_yellow": 1123
+      }
+    },
+    "cad_annotations_la.pmtiles": {
+      "features": 190926,
+      "bytes": 10260688,
+      "by_verification": {
+        "agency_record": 190926
+      },
+      "top_sources": {
+        "LA Bureau of Engineering": 190926
+      },
+      "top_kinds": {
+        "curb_dim": 95465,
+        "curb_dim_lbl": 95461
+      }
+    },
+    "intersection_qa.pmtiles": {
+      "features": 43488,
+      "bytes": 6568616,
+      "by_verification": {
+        "observed_aerial": 43488
+      },
+      "top_sources": {
+        "LA County LARIAC6 2020 aerial": 43488
+      },
+      "top_kinds": {
+        "feature": 43488
+      }
+    },
+    "back_sidewalk_normalized.pmtiles": {
+      "features": 965461,
+      "bytes": 18153581,
+      "by_verification": {
+        "agency_record": 965207,
+        "observed_aerial": 254
+      },
+      "top_sources": {
+        "LA Bureau of Engineering": 965207,
+        "LA County LARIAC6 2020 aerial and LA Bureau of Engineering": 254
+      },
+      "top_kinds": {
+        "feature": 965461
+      }
+    },
+    "curb_ramps_standardized.pmtiles": {
+      "features": 103992,
+      "bytes": 22945000,
+      "by_verification": {
+        "agency_record": 60350,
+        "agency_record_confirmed": 43590,
+        "observed_aerial": 52
+      },
+      "top_sources": {
+        "LA Bureau of Engineering": 60350,
+        "Mapillary street-level imagery": 43590,
+        "LA County LARIAC6 2020 aerial and LA Bureau of Engineering": 52
+      },
+      "top_kinds": {
+        "curb_ramp": 103992
+      }
+    },
+    "driveways_90deg.pmtiles": {
+      "features": 804465,
+      "bytes": 34384992,
+      "by_verification": {
+        "agency_record": 804389,
+        "observed_aerial": 76
+      },
+      "top_sources": {
+        "LA Bureau of Engineering": 804389,
+        "LA County LARIAC6 2020 aerial and LA Bureau of Engineering": 76
+      },
+      "top_kinds": {
+        "feature": 804465
+      }
+    },
+    "red_curbs_la.pmtiles": {
+      "features": 280685,
+      "bytes": 11913791,
+      "by_verification": {
+        "agency_record": 280685
+      },
+      "top_sources": {
+        "LADOT records": 280685
+      },
+      "top_kinds": {
+        "red_curb_cited": 223308,
+        "red_curb_hydrant": 48444,
+        "red_curb_bus": 8933
+      }
+    },
+    "red_curbs_inferred_la.pmtiles": {
+      "features": 61845,
+      "bytes": 4081149,
+      "by_verification": {
+        "rule_inferred": 61845
+      },
+      "top_sources": {
+        "California Vehicle Code 22514 hydrant clearance estimate": 54230,
+        "LA Metro and LADOT bus zone clearance estimate": 7615
+      },
+      "top_kinds": {
+        "red_curb_hydrant": 54230,
+        "red_curb_bus": 7615
+      }
+    },
+    "citywide_physical_assets.pmtiles": {
+      "features": 857502,
+      "bytes": 38913331,
+      "by_verification": {
+        "agency_record": 665122,
+        "observed_aerial": 774,
+        "observed_streetview": 190936,
+        "not_visible": 670
+      },
+      "top_sources": {
+        "City of Los Angeles agency records": 665122,
+        "Mapillary street-level imagery": 190936,
+        "LA County LARIAC6 2020 aerial": 774,
+        "Intersection lane model estimate": 670
+      },
+      "top_kinds": {
+        "streetlight": 211094,
+        "sewer_manhole": 157684,
+        "utility_pole": 144567,
+        "mutcd_sign": 100364,
+        "catch_basin": 67310,
+        "fire_hydrant": 59700,
+        "storm_manhole": 55916,
+        "traffic_signal_head": 17452
+      }
+    },
+    "parking_restrictions_la.pmtiles": {
+      "features": 45100,
+      "bytes": 2792891,
+      "by_verification": {
+        "agency_record": 45049,
+        "observed_aerial": 51
+      },
+      "top_sources": {
+        "LADOT records": 45049,
+        "LA County LARIAC6 2020 aerial and LADOT records": 51
+      },
+      "top_kinds": {
+        "lbl_sweep": 26040,
+        "meter": 8139,
+        "lbl_meter": 4910,
+        "lbl_ppd": 3356,
+        "tans": 1557,
+        "lbl_tans": 985,
+        "lbl_reg": 113
+      }
+    },
+    "street_trees_la.pmtiles": {
+      "features": 638372,
+      "bytes": 25345262,
+      "by_verification": {
+        "agency_record": 638199,
+        "observed_aerial": 173
+      },
+      "top_sources": {
+        "StreetsLA urban forestry": 638199,
+        "LA County LARIAC6 2020 aerial": 173
+      },
+      "top_kinds": {
+        "street_tree": 629835,
+        "park_tree": 8537
+      }
+    },
+    "parcels_la.pmtiles": {
+      "features": 822770,
+      "bytes": 72823516,
+      "by_verification": {
+        "agency_record": 822770
+      },
+      "top_sources": {
+        "LA County Assessor": 822770
+      },
+      "top_kinds": {
+        "feature": 822770
+      }
+    },
+    "parcel_labels_la.pmtiles": {
+      "features": 661538,
+      "bytes": 16809203,
+      "by_verification": {
+        "agency_record": 661538
+      },
+      "top_sources": {
+        "LA County Assessor": 661538
+      },
+      "top_kinds": {
+        "feature": 661538
+      }
+    },
+    "street_name_labels.pmtiles": {
+      "features": 81532,
+      "bytes": 6696359,
+      "by_verification": {
+        "agency_record": 81532
+      },
+      "top_sources": {
+        "LA County street centerlines": 81532
+      },
+      "top_kinds": {
+        "feature": 81532
+      }
+    },
+    "bus_lane_routes.pmtiles": {
+      "features": 678,
+      "bytes": 155336,
+      "by_verification": {
+        "agency_record": 678
+      },
+      "top_sources": {
+        "LADOT records": 678
+      },
+      "top_kinds": {
+        "bus_lane": 678
+      }
+    },
+    "bikeway_routes.pmtiles": {
+      "features": 11497,
+      "bytes": 1947104,
+      "by_verification": {
+        "agency_record": 11497
+      },
+      "top_sources": {
+        "LADOT records": 11497
+      },
+      "top_kinds": {
+        "bikeway": 11497
+      }
+    },
+    "sign_posts_unread.pmtiles": {
+      "features": 159044,
+      "bytes": 7519485,
+      "by_verification": {
+        "agency_record": 4151,
+        "observed_aerial": 186,
+        "observed_streetview": 154707
+      },
+      "top_sources": {
+        "Mapillary street-level imagery": 154707,
+        "City of Los Angeles agency records": 4151,
+        "LA County LARIAC6 2020 aerial": 186
+      },
+      "top_kinds": {
+        "mutcd_sign": 159029,
+        "signpost": 15
+      }
+    }
+  }
+}

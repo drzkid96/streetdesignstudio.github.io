@@ -234,6 +234,8 @@ def export_blocklab_transfer(
         "crs": "EPSG:2229",
         "crsName": "NAD83 / California zone 5 (US survey feet)",
         "units": "us-survey-feet",
+        "textStyle": "ROMANS",
+        "textHeight": 3.25,
         "originProjected": [round(origin_e, 3), round(origin_n, 3)],
         "clippedToBounds": True,
         "source": "Street Design Studio — LADOT Standard Existing Conditions",
@@ -246,9 +248,14 @@ def export_blocklab_transfer(
     }
 
 
+CAD_TEXT_STYLE = "ROMANS"
+CAD_TEXT_HEIGHT = 3.25
+
+
 def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> str:
     """Export normalized assets to a standards-compliant ASCII DXF (AC1015 / R2000) in EPSG:2229 US survey feet
-    using LADOT CAD Standards layers, ACI colors, linetypes, and LWPOLYLINE arc bulges."""
+    using LADOT CAD Standards layers, ACI colors, linetypes, true ARC / LWPOLYLINE bulge curves,
+    and ROMANS (romans.shx) plan text at height 3.25 drawing units (rules/drafting.md)."""
     bounds = _collect_lonlat_bounds(assets)
     ox, oy = wgs84_to_epsg2229(0.5 * (bounds[0] + bounds[2]), 0.5 * (bounds[1] + bounds[3])) if local_origin else (0.0, 0.0)
 
@@ -266,9 +273,23 @@ def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> s
     lines: list[str] = [
         "0", "SECTION", "2", "HEADER",
         "9", "$ACADVER", "1", "AC1015",
-        "9", "$INSUNITS", "70", "2",  # 2 = Feet
+        "9", "$INSUNITS", "70", "2",  # 2 = US Survey Feet
+        "9", "$TEXTSTYLE", "7", CAD_TEXT_STYLE,
+        "9", "$TEXTSIZE", "40", f"{CAD_TEXT_HEIGHT:.4f}",
         "0", "ENDSEC",
         "0", "SECTION", "2", "TABLES",
+        "0", "TABLE", "2", "STYLE", "70", "1",
+        "0", "STYLE",
+        "2", CAD_TEXT_STYLE,
+        "70", "0",
+        "40", "0.0",
+        "41", "1.0",
+        "50", "0.0",
+        "71", "0",
+        "42", f"{CAD_TEXT_HEIGHT:.4f}",
+        "3", "romans.shx",
+        "4", "",
+        "0", "ENDTAB",
         "0", "TABLE", "2", "LAYER", "70", str(len(layer_defs)),
     ]
     for lname, aci in sorted(layer_defs.items()):
@@ -276,6 +297,31 @@ def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> s
             "0", "LAYER", "2", lname, "70", "0", "62", str(aci), "6", "CONTINUOUS",
         ])
     lines.extend(["0", "ENDTAB", "0", "ENDSEC", "0", "SECTION", "2", "ENTITIES"])
+
+    def emit_text(layer: str, aci: int, px: float, py: float, text: str, height: float = CAD_TEXT_HEIGHT) -> None:
+        lines.extend([
+            "0", "TEXT",
+            "8", layer,
+            "62", str(aci),
+            "7", CAD_TEXT_STYLE,
+            "10", f"{px:.4f}",
+            "20", f"{py:.4f}",
+            "40", f"{height:.4f}",
+            "1", text,
+        ])
+
+    def emit_arc(layer: str, aci: int, cx: float, cy: float, radius: float, start_deg: float, end_deg: float, linetype: str = "CONTINUOUS") -> None:
+        lines.extend([
+            "0", "ARC",
+            "8", layer,
+            "6", linetype,
+            "62", str(aci),
+            "10", f"{cx:.4f}",
+            "20", f"{cy:.4f}",
+            "40", f"{radius:.4f}",
+            "50", f"{start_deg % 360.0:.4f}",
+            "51", f"{end_deg % 360.0:.4f}",
+        ])
 
     def emit_lwpoly(layer: str, aci: int, pts: list[tuple[float, float]], closed: bool, bulges: list[float] | None = None, linetype: str = "CONTINUOUS") -> None:
         lines.extend([
@@ -289,14 +335,37 @@ def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> s
 
     for a in assets:
         norm = a.get("normalized") or {}
+        attrs = a.get("attributes") or {}
         layer = norm.get("cad_layer", "E-CURB")
         aci = int(norm.get("aci", 7))
         lt = str(norm.get("linetype") or "CONTINUOUS")
         g = a["geometry"]
         gt = g["type"]
+
+        # True circular ARC entity for curb returns with fitted PC, PT, center, and radius_ft
+        if (
+            (norm.get("primitive") == "arc" or attrs.get("primitive") == "arc")
+            and attrs.get("center_lon") is not None
+            and attrs.get("center_lat") is not None
+            and attrs.get("radius_ft") is not None
+            and attrs.get("start_angle_deg") is not None
+            and attrs.get("end_angle_deg") is not None
+        ):
+            cx_a, cy_a = xy([float(attrs["center_lon"]), float(attrs["center_lat"])])
+            emit_arc(
+                layer,
+                aci,
+                cx_a,
+                cy_a,
+                float(attrs["radius_ft"]),
+                float(attrs["start_angle_deg"]),
+                float(attrs["end_angle_deg"]),
+                lt,
+            )
+            continue
+
         if gt == "Point":
             px, py = xy(g["coordinates"])
-            attrs = a.get("attributes") or {}
             at = a["asset_type"]
             if at == "mutcd_sign":
                 code = str(attrs.get("mutcd_code") or "SIGN")
@@ -311,7 +380,7 @@ def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> s
                 c_lbl = str(attrs.get("corner") or "")
                 lbl, r_sym = (f"SIG-{c_lbl}" if c_lbl else "SIG"), 2.0
             elif at == "curb_ramp":
-                lbl, r_sym = str(attrs.get("ramp_family") or "RMP"), 1.3
+                lbl, r_sym = str(attrs.get("observed_ramp_type") or attrs.get("ramp_family") or "RMP"), 1.3
             elif at == "pedestrian_signal_equipment":
                 lbl, r_sym = "PED", 1.1
             elif at == "traffic_signal_head":
@@ -345,23 +414,17 @@ def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> s
             elif at == "lane_dimension":
                 lbl = str(attrs.get("label") or "")
                 if lbl:
-                    lines.extend([
-                        "0", "TEXT", "8", layer, "62", str(aci), "10", f"{px:.4f}", "20", f"{py:.4f}", "40", "2.4000", "1", lbl,
-                    ])
+                    emit_text(layer, aci, px, py, lbl, CAD_TEXT_HEIGHT)
                 continue
             elif at == "parcel_label":
                 lbl = str(attrs.get("label") or attrs.get("lu") or "").strip().upper()
                 if lbl:
-                    lines.extend([
-                        "0", "TEXT", "8", layer or "E-PARC-TEXT", "62", str(aci), "10", f"{px:.4f}", "20", f"{py:.4f}", "40", "3.0000", "1", lbl,
-                    ])
+                    emit_text(layer or "E-PARC-TEXT", aci, px, py, lbl, CAD_TEXT_HEIGHT)
                 continue
             elif at == "parking_restriction_label":
                 lbl = str(attrs.get("label") or "").strip().upper()
                 if lbl:
-                    lines.extend([
-                        "0", "TEXT", "8", layer or "E-CURB-PKG-TEXT", "62", str(aci), "10", f"{px:.4f}", "20", f"{py:.4f}", "40", "2.4000", "1", lbl,
-                    ])
+                    emit_text(layer or "E-CURB-PKG-TEXT", aci, px, py, lbl, CAD_TEXT_HEIGHT)
                 continue
             elif at == "pavement_marking" and attrs.get("symbol_type"):
                 # Standing MUTCD rule: emit authentic verified Caltrans A24A / CA MUTCD Figure 3B-21(CA)
@@ -376,11 +439,14 @@ def export_dxf(assets: list[dict[str, Any]], *, local_origin: bool = False) -> s
                 r_sym = 1.5
             lines.extend([
                 "0", "CIRCLE", "8", layer, "62", str(aci), "10", f"{px:.4f}", "20", f"{py:.4f}", "40", f"{r_sym:.4f}",
-                "0", "TEXT", "8", layer, "62", str(aci), "10", f"{px + 2.2:.4f}", "20", f"{py + 1.2:.4f}", "40", "2.2000", "1", lbl,
             ])
+            emit_text(layer, aci, px + 2.2, py + 1.2, lbl, CAD_TEXT_HEIGHT)
         elif gt == "LineString" and len(g["coordinates"]) >= 2:
             pts = [xy(c) for c in g["coordinates"]]
-            emit_lwpoly(layer, aci, pts, False, norm.get("bulges"), lt)
+            bulges = norm.get("bulges")
+            if not bulges and attrs.get("bulge") is not None and len(pts) == 2:
+                bulges = [float(attrs["bulge"]), 0.0]
+            emit_lwpoly(layer, aci, pts, False, bulges, lt)
         elif gt == "MultiLineString":
             for seg in g["coordinates"]:
                 if len(seg) >= 2:

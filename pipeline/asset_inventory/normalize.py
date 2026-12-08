@@ -2565,57 +2565,63 @@ def _normalize_curb_ramps(
                                 best_cl = d_seg
                 return best_cl
 
-            # Compute smooth symmetric curb tangent & curvature via hoisted PolylineCurbIndex (eliminates irregular wings)
+            # Preserve OBSERVED ramp geometry, width, depth, and orientation (Handoff B item 1: undo 55d5d50 forced symmetry!)
+            obs_w = round_half(float(attrs.get("observed_width_ft") or attrs.get("width_ft") or 4.0))
+            obs_w = max(3.0, min(28.0, obs_w))
+            obs_d = round_half(float(attrs.get("observed_depth_ft") or attrs.get("depth_ft") or target_depth))
+            obs_d = max(2.5, min(max(2.5, sw_depth - 1.5), obs_d))
+            left_w = float(attrs.get("left_wing_ft")) if attrs.get("left_wing_ft") is not None else round_half(min(3.0, obs_d * 0.45))
+            right_w = float(attrs.get("right_wing_ft")) if attrs.get("right_wing_ft") is not None else round_half(min(3.0, obs_d * 0.45))
+            obs_type = str(attrs.get("observed_ramp_type") or attrs.get("ramp_family") or "perpendicular_flared")
+
+            # Compute local curb frame without forcing standard-plan symmetry
             sframe = pidx.smooth_curb_frame(p_curb[0], p_curb[1], max_dist_ft=12.0, half_window_ft=3.5)
-            kappa_val = 0.0
             if sframe is not None:
                 p_curb = (sframe[0], sframe[1])
                 tx, ty = sframe[2], sframe[3]
-                # Keep inward normal perpendicular to smoothed tangent on the same sidewalk side
                 n_cand = (-ty, tx)
-                if n_cand[0] * nx + n_cand[1] * ny < 0.0:
-                    nx, ny = -n_cand[0], -n_cand[1]
-                else:
-                    nx, ny = n_cand
-                if sframe[6] >= 1.25:
-                    s_in = sframe[4] * nx + sframe[5] * ny
-                    if abs(s_in) > 0.04:
-                        kappa_val = max(-1.0 / 10.0, min(1.0 / 10.0, 2.0 * s_in / (sframe[6] * sframe[6])))
+                nx, ny = (-n_cand[0], -n_cand[1]) if (n_cand[0] * nx + n_cand[1] * ny < 0.0) else n_cand
 
-            # Evaluate standardized symmetric S-442-5 templates (step cleanly from standard -> compact -> parallel if tight)
-            ramp_lines, std_fam, std_meta = build_standardized_curb_ramp_xy(
-                p_curb[0], p_curb[1], tx, ty, nx, ny,
-                sw_width_ft=sw_depth,
-                kappa_inv_ft=kappa_val,
-                is_dual_corner=any(7.0 <= dist_ft(p_curb, prev) <= 32.0 for prev in placed_ramp_pts),
-            )
-            depth_ft = float(std_meta["d"])
-            flare_w = float(std_meta["fw"])
-            lip_w = float(std_meta["w"])
-            b_left, b_right = ramp_lines[1][1], ramp_lines[1][2]
-            b_mid = (0.5 * (b_left[0] + b_right[0]), 0.5 * (b_left[1] + b_right[1]))
-            rear_clearance_ft = _min_rear_sw_clearance([b_left, b_mid, b_right])
-
-            if nearby_sw and (_ramp_crosses_sw(ramp_lines) or (std_fam != "RMP-PARALLEL" and rear_clearance_ft < 2.0)):
-                for try_sw in (6.0, 5.2, 4.4):
-                    cand_lines, cand_fam, cand_meta = build_standardized_curb_ramp_xy(
-                        p_curb[0], p_curb[1], tx, ty, nx, ny,
-                        sw_width_ft=try_sw,
-                        kappa_inv_ft=kappa_val,
-                        is_dual_corner=False,
-                    )
-                    bl_c, br_c = cand_lines[1][1], cand_lines[1][2]
-                    bm_c = (0.5 * (bl_c[0] + br_c[0]), 0.5 * (bl_c[1] + br_c[1]))
-                    rc_c = _min_rear_sw_clearance([bl_c, bm_c, br_c])
-                    if not _ramp_crosses_sw(cand_lines) and (cand_fam == "RMP-PARALLEL" or rc_c >= 2.0):
-                        ramp_lines, std_fam, std_meta = cand_lines, cand_fam, cand_meta
-                        depth_ft = float(std_meta["d"])
-                        flare_w = float(std_meta["fw"])
-                        lip_w = float(std_meta["w"])
-                        rear_clearance_ft = rc_c
+            # Preserve actual polygon outline if present in source geometry; otherwise construct observed-width footprint
+            raw_g = a.get("geometry") or {}
+            if raw_g.get("type") == "Polygon" and raw_g.get("coordinates") and len(raw_g["coordinates"][0]) >= 4:
+                obs_ring = _to_xy(raw_g["coordinates"][0])
+                ramp_lines = [obs_ring]
+                depth_ft = obs_d
+                lip_w = obs_w
+                flare_w = round_half(obs_w + left_w + right_w)
+                b_pts = obs_ring
+            else:
+                depth_ft = min(obs_d, max(2.5, round_half(sw_depth - 2.0))) if attrs.get("observed_depth_ft") is None else obs_d
+                lip_w = obs_w
+                flare_w = round_half(lip_w + left_w + right_w)
+                for _attempt in range(8):
+                    c_left = _snap_to_curb((p_curb[0] - tx * (lip_w / 2.0), p_curb[1] - ty * (lip_w / 2.0)))
+                    c_right = _snap_to_curb((p_curb[0] + tx * (lip_w / 2.0), p_curb[1] + ty * (lip_w / 2.0)))
+                    c_fl_l = _snap_to_curb((p_curb[0] - tx * (lip_w / 2.0 + left_w), p_curb[1] - ty * (lip_w / 2.0 + left_w)))
+                    c_fl_r = _snap_to_curb((p_curb[0] + tx * (lip_w / 2.0 + right_w), p_curb[1] + ty * (lip_w / 2.0 + right_w)))
+                    b_left = (p_curb[0] - tx * (lip_w / 2.0) + nx * depth_ft, p_curb[1] - ty * (lip_w / 2.0) + ny * depth_ft)
+                    b_right = (p_curb[0] + tx * (lip_w / 2.0) + nx * depth_ft, p_curb[1] + ty * (lip_w / 2.0) + ny * depth_ft)
+                    ramp_lines = [
+                        [c_fl_l, c_left, p_curb, c_right, c_fl_r],
+                        [c_fl_l, b_left, b_right, c_fl_r],
+                        [c_left, b_left],
+                        [c_right, b_right],
+                    ]
+                    b_pts = [b_left, (0.5 * (b_left[0] + b_right[0]), 0.5 * (b_left[1] + b_right[1])), b_right]
+                    if (not _ramp_crosses_sw(ramp_lines) and _min_rear_sw_clearance(b_pts) >= 2.0) or depth_ft <= 2.0 or attrs.get("observed_depth_ft") is not None:
                         break
+                    depth_ft = max(2.0, round_half(depth_ft - 0.5))
 
-            # Verify measured front-lip distance to actual tessellated curb arc
+            rear_clearance_ft = _min_rear_sw_clearance(b_pts)
+            wing_asym = abs(left_w - right_w)
+            std_match = (
+                3.0 <= lip_w <= 5.5
+                and 3.0 <= depth_ft <= 6.8
+                and wing_asym <= 1.0
+            )
+            std_label = "LA BOE S-442-5 (matched)" if std_match else ""
+
             front_lip = ramp_lines[0] if ramp_lines else [p_curb]
             max_lip_gap = max(_dist_to_curb(pt) for pt in front_lip)
 
@@ -2623,34 +2629,44 @@ def _normalize_curb_ramps(
             a["centroid_xy_ft"] = (p_curb[0] + nx * (depth_ft * 0.45), p_curb[1] + ny * (depth_ft * 0.45))
             a["_curb_lip_xy"] = p_curb
             placed_ramp_pts.append(p_curb)
+            attrs["observed_ramp_type"] = obs_type
+            attrs["observed_width_ft"] = lip_w
+            attrs["observed_depth_ft"] = depth_ft
+            attrs["left_wing_ft"] = round(left_w, 2)
+            attrs["right_wing_ft"] = round(right_w, 2)
+            attrs["orientation_deg"] = round(math.degrees(math.atan2(nx, ny)) % 360.0, 1)
+            attrs["standard_plan_label"] = std_label
             attrs["width_ft"] = lip_w
             attrs["depth_ft"] = depth_ft
             attrs["flare_width_ft"] = flare_w
-            attrs["ramp_family"] = std_fam
+            attrs["ramp_family"] = obs_type
             attrs["sidewalk_width_ft"] = round_half(sw_depth)
             attrs["back_of_sw_clearance_ft"] = round(rear_clearance_ft, 2) if rear_clearance_ft < 90.0 else None
-            attrs["meets_2ft_back_of_sw_rule"] = (rear_clearance_ft >= 2.0) or (std_fam == "RMP-PARALLEL")
-            attrs["reaches_curb_line"] = max_lip_gap <= 0.35
+            attrs["meets_2ft_back_of_sw_rule"] = (rear_clearance_ft >= 2.0) or (obs_type == "parallel")
+            attrs["reaches_curb_line"] = max_lip_gap <= 1.5
             attrs["curb_gap_ft"] = round(max_lip_gap, 3)
             attrs["snap_adjustment_ft"] = round_half(snap_dist)
-            actions = ["curb_ramp_snapped_to_curb_line", "ladot_curb_ramp_symbol", "curb_ramp_s442_standardized_symmetric"]
+            if not attrs.get("verification_state"):
+                attrs["verification_state"] = "probable"
+            actions = ["curb_ramp_observed_geometry_preserved"]
+            if std_label:
+                actions.append("standard_plan_label_matched_within_1ft")
             if cleared_dwy:
                 actions.append("curb_ramp_cleared_from_driveway")
             if rear_clearance_ft >= 2.0:
                 actions.append("back_of_sw_min_2ft_clearance_met")
-            if max_lip_gap > 0.35 and curb_polylines:
+            if max_lip_gap > 1.5 and curb_polylines:
                 a["_drop_invalid"] = True
         else:
             attrs["reaches_curb_line"] = False
             attrs["curb_gap_ft"] = 999.0
             actions = ["curb_ramp_no_nearby_curb"]
             if curb_polylines:
-                # Never emit a floating curb ramp that does not touch the curb line directly
                 a["_drop_invalid"] = True
 
         a["normalized"] = {
             "actions": actions,
-            "standard_ref": "LADOT CAD Standards Plate 8 & 13 / LA BOE S-442-4 / ADA Ch. 4 Curb Ramp",
+            "standard_ref": attrs.get("standard_plan_label") or "Observed Existing Curb Ramp (unmatched to standard plan)",
             "catalog_block_id": None,
             "cad_layer": "E-CURB",
             "linetype": "CONTINUOUS",

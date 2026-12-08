@@ -261,8 +261,22 @@ def export_network_dxf(
         "0", "SECTION", "2", "HEADER",
         "9", "$ACADVER", "1", "AC1024",
         "9", "$INSUNITS", "70", "2",
+        "9", "$TEXTSTYLE", "7", "ROMANS",
+        "9", "$TEXTSIZE", "40", "3.2500",
         "0", "ENDSEC",
         "0", "SECTION", "2", "TABLES",
+        "0", "TABLE", "2", "STYLE", "70", "1",
+        "0", "STYLE",
+        "2", "ROMANS",
+        "70", "0",
+        "40", "0.0",
+        "41", "1.0",
+        "50", "0.0",
+        "71", "0",
+        "42", "3.2500",
+        "3", "romans.shx",
+        "4", "",
+        "0", "ENDTAB",
         "0", "TABLE", "2", "LAYER", "70", str(len(layers)),
     ]
     for lname, color in layers:
@@ -331,9 +345,10 @@ def export_network_dxf(
             lines_out.extend([
                 "0", "TEXT",
                 "8", "C-TRAF-INTX-LBL",
+                "7", "ROMANS",
                 "10", f"{x + 18.0:.3f}",
                 "20", f"{y + 18.0:.3f}",
-                "40", "12.0",
+                "40", "3.2500",
                 "1", lbl,
             ])
         intx_count += 1

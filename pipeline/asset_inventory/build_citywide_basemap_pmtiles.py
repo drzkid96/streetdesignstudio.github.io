@@ -600,24 +600,29 @@ def _clean_cell_geometry(args: tuple[str, tuple[float, float, float, float], lis
                 best_dir = (-nx, -ny)
         nx, ny = best_dir
 
-        # Standardized symmetric S-442-5 / Caltrans A88A ramp template (zero irregular wings)
-        from .standardized_curb_ramps import build_standardized_curb_ramp_xy
-        is_dual = any(7.0 <= dist_ft(proj, prev) <= 32.0 for prev in placed_rmp_xy[:-1])
-        ramp_lines, fam_id, meta = build_standardized_curb_ramp_xy(
-            proj[0], proj[1], tx, ty, nx, ny,
-            sw_width_ft=sw_w,
-            kappa_inv_ft=0.0,
-            is_dual_corner=is_dual,
-        )
+        # Preserve observed curb-ramp location without forcing symmetric S-442-5 templates (Handoff B item 1).
+        # Full observed polygons from LA BOE [327] are built by observed_curb_ramps.py; point fallback stays unclassified.
+        run_d = max(2.4, min(5.5, round_half(sw_w - 2.2)))
+        hw = 2.0
+        p0 = (proj[0] - tx * hw, proj[1] - ty * hw)
+        p1 = (p0[0] + nx * run_d, p0[1] + ny * run_d)
+        p2 = (proj[0] + tx * hw + nx * run_d, proj[1] + ty * hw + ny * run_d)
+        p3 = (proj[0] + tx * hw, proj[1] + ty * hw)
         out_ramps.append(json.dumps({
             "type": "Feature",
-            "geometry": {"type": "MultiLineString", "coordinates": [_to_ll_ring(seg_xy) for seg_xy in ramp_lines]},
+            "geometry": {"type": "MultiLineString", "coordinates": [_to_ll_ring([p0, p1, p2, p3, p0])]},
             "properties": {
-                **meta,
-                "family": fam_id,
+                "jurisdiction": "City of Los Angeles",
+                "observed_ramp_type": "point_inventory_unclassified",
+                "family": "point_inventory_unclassified",
+                "standard_plan_label": "",
                 "curb_gap_ft": 0.0,
-                "back_of_sw_clear_ft": meta["clr"],
+                "back_of_sw_clear_ft": round(max(2.0, sw_w - run_d), 1),
                 "source": rsrc,
+                "verification_state": "probable",
+                "verification": "unreviewed",
+                "source_image": "none",
+                "source_image_date": "",
             },
         }, separators=(",", ":")))
 
@@ -837,7 +842,7 @@ def _build_pavement_markings_geojsonl(gpkg_path: Path, out_path: Path) -> dict[s
     cw_placed_grid: dict[tuple[int, int], list[tuple[float, float, float]]] = defaultdict(list)
 
     with out_path.open("w", encoding="utf-8") as fh:
-        # A. Authoritative LADOT [161] + [296] Decorative + Google Maps Z20 Satellite CV Crosswalks
+        # A. Authoritative LADOT [161] + [296] Decorative Crosswalks ONLY (Google Satellite extraction stopped per rules/data-sources.md)
         seen_cw: set[tuple[int, int]] = set()
 
         def _emit_crosswalk(cx: float, cy: float, st_brg: float, sw: float, style: str, prov: str) -> None:
@@ -910,15 +915,7 @@ def _build_pavement_markings_geojsonl(gpkg_path: Path, out_path: Path) -> dict[s
                 ex, ny = wgs84_to_epsg2229(float(lo), float(la))
                 _project_and_emit_cw(ex, ny, "authoritative_ladot_296_decorative")
 
-        gsat_cw = Path("/tmp/google_sat_z20_crosswalks_ckpt.jsonl")
-        if gsat_cw.is_file():
-            for line in gsat_cw.read_text(encoding="utf-8").splitlines():
-                if not line.strip():
-                    continue
-                rec = json.loads(line)
-                for cw in rec.get("found") or []:
-                    ex, ny = wgs84_to_epsg2229(float(cw["lo"]), float(cw["la"]))
-                    _emit_crosswalk(ex, ny, float(cw["hdg"]), float(cw["w"]), str(cw.get("style", "continental")), "google_maps_z20_satellite_cv")
+        # Google Maps Z20 Satellite crosswalk extraction permanently disabled per 2026-12-07 rules/data-sources.md.
 
         # B. Continuous Approach Limit Lines on ALL real outward legs (5.0 ft clear gap behind crosswalk!)
         # Also record exact per-intersection, per-leg trim distance for DYCL & collect legs for PC/PT curb-to-curb dims!
@@ -1246,7 +1243,9 @@ def _build_physical_assets_geojsonl(
     """Export all observed citywide physical roadside assets (streetlights, MUTCD signs, hydrants,
     utility poles, Mapillary 3D signal heads, cabinets, ped signals & signposts) to GeoJSONL.
     Enforces that EVERY fire hydrant (FH) sits strictly between curb face and back of sidewalk,
-    clears every driveway opening by >= 2.5 ft, and records honest Mapillary v4 3D + Google Street View CV provenance."""
+    clears every driveway opening by >= 2.5 ft, and records honest Mapillary v4 3D / agency GIS
+    verification_state (Google Street View extraction permanently disabled per rules/data-sources.md)."""
+    _ = (gsv_meta_ckpt, gsv_cv_ckpt)  # Deprecated & disabled per 2026-12-07 rules/data-sources.md
     conn = sqlite3.connect(str(gpkg_path))
     conn.row_factory = sqlite3.Row
     rows = conn.execute(
@@ -1330,7 +1329,6 @@ def _build_physical_assets_geojsonl(
                         if abs(lu) <= hw + 1.0 and abs(lv) <= hd + 1.5:
                             sgn = 1.0 if lu >= 0.0 else -1.0
                             target_u = sgn * (hw + 2.5)
-                            # Keep exact perpendicular parkway position (lv), shift strictly along curb tangent u
                             nfx = cx + ux * target_u + vx * lv
                             nfy = cy + uy * target_u + vy * lv
                             nlo, nla = epsg2229_to_wgs84(nfx, nfy)
@@ -1344,7 +1342,7 @@ def _build_physical_assets_geojsonl(
                     break
         print(f"  Fire hydrants cleared out of driveway openings (>=2.5 ft outside apron): {dwy_evicted:,}", flush=True)
 
-    # Optional citywide Mapillary v4 3D fire-hydrant spatial index for honest street-level corroboration
+    # Mapillary v4 3D fire-hydrant spatial index for approved CC BY-SA street-level corroboration (ZERO Google SV!)
     mly_grid: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
     ckpt_path = mly_hydrants_ckpt or Path("/tmp/sds_citywide_mly_hydrants_ckpt.jsonl")
     if ckpt_path.is_file():
@@ -1357,34 +1355,6 @@ def _build_physical_assets_geojsonl(
             mx, my = wgs84_to_epsg2229(mlo, mla)
             mly_grid[(int(math.floor(mx / 80.0)), int(math.floor(my / 80.0)))].append((mx, my))
         print(f"  Loaded {len(seen_mly):,} unique Mapillary v4 3D fire hydrants for corroboration", flush=True)
-
-    # Optional citywide Google Street View metadata + YOLOv10 CV checkpoints
-    gsv_meta: dict[str, dict[str, Any]] = {}
-    gm_path = gsv_meta_ckpt or Path("/tmp/gsv_fh_metadata_ckpt.jsonl")
-    if gm_path.is_file():
-        for line in gm_path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                o = json.loads(line)
-                gsv_meta[str(o["uid"])] = o
-        print(f"  Loaded {len(gsv_meta):,} Google Street View metadata records", flush=True)
-
-    gsv_cv: dict[str, dict[str, Any]] = {}
-    gsv_tlight_grid: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
-    gsv_stop_grid: dict[tuple[int, int], list[tuple[float, float]]] = defaultdict(list)
-    gc_path = gsv_cv_ckpt or Path("/tmp/gsv_visual_qa_ckpt.jsonl")
-    if gc_path.is_file():
-        for line in gc_path.read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                o = json.loads(line)
-                gsv_cv[str(o["uid"])] = o
-                if int(o.get("gsv_tlights") or 0) > 0 or int(o.get("gsv_stops") or 0) > 0:
-                    vx, vy = wgs84_to_epsg2229(float(o["slo"]), float(o["sla"]))
-                    gk = (int(math.floor(vx / 80.0)), int(math.floor(vy / 80.0)))
-                    if int(o.get("gsv_tlights") or 0) > 0:
-                        gsv_tlight_grid[gk].append((vx, vy))
-                    if int(o.get("gsv_stops") or 0) > 0:
-                        gsv_stop_grid[gk].append((vx, vy))
-        print(f"  Loaded {len(gsv_cv):,} Google Street View YOLOv10 CV visual records", flush=True)
 
     def _near_grid(grid: dict[tuple[int, int], list[tuple[float, float]]], lo_v: float, la_v: float, r_ft: float) -> bool:
         if not grid:
@@ -1411,39 +1381,29 @@ def _build_physical_assets_geojsonl(
     v_counts = Counter()
     with out_path.open("w", encoding="utf-8") as fh:
         for idx, r in enumerate(rows):
-            uid = str(r["asset_uid"] or "")
             at = str(r["asset_type"])
             code = str(r["code_or_subtype"] or "").strip()
             lbl = code if (at == "mutcd_sign" and code) else lbl_map.get(at, at.upper())
             lo, la = snapped_coords.get(idx, (round(float(r["lon"]), 6), round(float(r["lat"]), 6)))
             props: dict[str, Any] = {
+                "jurisdiction": "City of Los Angeles",
                 "asset_type": at,
                 "label": lbl,
+                "verification_state": "probable",
+                "source_image": "none",
+                "source_image_date": "",
             }
             if at == "fire_hydrant":
                 mly_ok = _near_grid(mly_grid, lo, la, 35.0)
-                cv_rec = gsv_cv.get(uid)
-                meta_rec = gsv_meta.get(uid)
-                if cv_rec and cv_rec.get("verdict") == "gsv_cv_confirmed":
-                    vtag = "gsv_mly_cv" if mly_ok else "gsv_cv"
-                elif mly_ok:
-                    vtag = "mly_3d"
-                elif cv_rec and cv_rec.get("verdict") == "gsv_occluded_by_vehicle":
-                    vtag = "gsv_veh_occ"
-                elif cv_rec and cv_rec.get("verdict") == "gsv_not_detected":
-                    vtag = "gsv_unconfirmed"
-                elif meta_rec and meta_rec.get("status") == "OK":
-                    vtag = "gsv_meta_only"
+                if mly_ok:
+                    props["v"] = "mly_3d"
+                    props["verification_state"] = "confirmed_present"
+                    props["source_image"] = "Mapillary_v4_3D"
+                    props["source_image_date"] = "2024-2026"
+                    v_counts["fh:mly_3d"] += 1
                 else:
-                    vtag = "ladwp_parkway"
-                props["v"] = vtag
-                v_counts[f"fh:{vtag}"] += 1
-            elif at == "traffic_signal_head" and _near_grid(gsv_tlight_grid, lo, la, 75.0):
-                props["v"] = "gsv_cv"
-                v_counts["sig_head:gsv_cv"] += 1
-            elif at == "mutcd_sign" and code.upper().startswith("R1-1") and _near_grid(gsv_stop_grid, lo, la, 75.0):
-                props["v"] = "gsv_cv"
-                v_counts["stop_sign:gsv_cv"] += 1
+                    props["v"] = "ladwp_parkway"
+                    v_counts["fh:ladwp_parkway"] += 1
             fh.write(json.dumps({
                 "type": "Feature",
                 "geometry": {"type": "Point", "coordinates": [lo, la]},
@@ -1451,8 +1411,7 @@ def _build_physical_assets_geojsonl(
             }, separators=(",", ":")) + "\n")
             counts[at] += 1
 
-        # Append harvested authoritative NavigateLA infrastructure layers (catch basins, sewer manholes,
-        # parking meters, bus benches, DASH/Commuter bus stops, rail stations, BSL EV chargers)
+        # Append harvested authoritative NavigateLA infrastructure layers
         extra_dir = Path("/tmp/la_navigatela_missing_assets")
         if extra_dir.is_dir() and gpkg_path.resolve() == DEFAULT_GPKG.resolve():
             for jf in sorted(extra_dir.glob("nla_*.json")):
@@ -1468,7 +1427,15 @@ def _build_physical_assets_geojsonl(
                     fh.write(json.dumps({
                         "type": "Feature",
                         "geometry": {"type": "Point", "coordinates": [round(float(pt[0]), 6), round(float(pt[1]), 6)]},
-                        "properties": {"asset_type": at_x, "label": lbl_x, "v": f"nla_{src_id}"},
+                        "properties": {
+                            "jurisdiction": "City of Los Angeles",
+                            "asset_type": at_x,
+                            "label": lbl_x,
+                            "v": f"nla_{src_id}",
+                            "verification_state": "probable",
+                            "source_image": "none",
+                            "source_image_date": "",
+                        },
                     }, separators=(",", ":")) + "\n")
                     counts[at_x] += 1
 
