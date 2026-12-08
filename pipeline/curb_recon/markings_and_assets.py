@@ -326,10 +326,10 @@ def _inspect_ramp_at_curb(
     """
     patch_xs = []
     patch_ys = []
-    d_min = 1.2 if at_crosswalk_landing else 1.0
-    d_max = 6.2 if at_crosswalk_landing else 5.5
+    d_min = 0.6 if at_crosswalk_landing else 1.0
+    d_max = 4.0 if at_crosswalk_landing else 5.5
     for d_back in np.linspace(d_min, d_max, 6):
-        for d_lat in np.linspace(-3.0, 3.0, 7):
+        for d_lat in np.linspace(-2.5 if at_crosswalk_landing else -3.0, 2.5 if at_crosswalk_landing else 3.0, 7):
             patch_xs.append(c_pt[0] + d_back * sw_ux - d_lat * sw_uy)
             patch_ys.append(c_pt[1] + d_back * sw_uy + d_lat * sw_ux)
     pxs, pys = tile.xy2229_to_px(np.array(patch_xs), np.array(patch_ys))
@@ -358,18 +358,18 @@ def _inspect_ramp_at_curb(
     rref = ref_index.check_ramp_ref(Point(ramp_x, ramp_y)) if ref_index is not None else None
     ref_has_ramp = bool(rref and rref[2])
 
-    dome_detected = (yel_frac >= 0.022 or red_frac >= 0.038) and hard_paved_frac >= 0.30 and grass_soil_frac < 0.32
+    dome_detected = (yel_frac >= 0.020 or red_frac >= 0.036) and hard_paved_frac >= 0.28 and grass_soil_frac < 0.36
     if at_crosswalk_landing:
         # At an observed painted crosswalk end, concrete/brick sidewalk landings (including shaded
-        # downtown concrete or flush aprons) OR authoritative LA County Access Ramps confirm a
-        # directional receiving ramp; strictly reject grass, soil, and building footprints!
+        # downtown concrete or flush aprons right behind the curb cut) OR authoritative LA County Access Ramps
+        # confirm a directional receiving ramp; strictly reject grass, soil, and building footprints!
         concrete_ramp_cue = (
             (
-                (paved_frac >= 0.32 and float(np.mean(gray_p)) >= 62.0)
-                or (hard_paved_frac >= 0.60 and float(np.mean(gray_p)) >= 88.0)
+                (paved_frac >= 0.28 and float(np.mean(gray_p)) >= 56.0)
+                or (hard_paved_frac >= 0.50 and float(np.mean(gray_p)) >= 76.0)
             )
-            and tree_frac < 0.62
-            and grass_soil_frac < 0.34
+            and tree_frac < 0.72
+            and grass_soil_frac < 0.44
         )
     else:
         concrete_ramp_cue = (
@@ -580,18 +580,18 @@ def _sample_yellow_stripe_v_a2(
         g_pk_m = float(gray_p[pk_i])
         far_gray = float(np.median(gray_p[far_m]))
         sun_hit = (
-            contrast >= 9.5
-            and (r_pk - b_pk) >= 10.0
-            and (g_pk - b_pk) >= 4.5
-            and g_pk_m >= 54.0
+            contrast >= 7.5
+            and (r_pk - b_pk) >= 7.5
+            and (g_pk - b_pk) >= 3.2
+            and g_pk_m >= 48.0
         )
         shadow_hit = (
-            far_gray < 65.0
-            and contrast >= 7.5
-            and (g_pk_m - far_gray) >= 5.5
-            and g_pk_m >= 34.0
-            and (r_pk - b_pk) >= float(np.median(prof_r[far_m] - prof_b[far_m])) + 5.5
-            and (g_pk - b_pk) >= float(np.median(prof_g[far_m] - prof_b[far_m])) + 2.8
+            far_gray < 74.0
+            and contrast >= 5.5
+            and (g_pk_m - far_gray) >= 4.0
+            and g_pk_m >= 30.0
+            and (r_pk - b_pk) >= float(np.median(prof_r[far_m] - prof_b[far_m])) + 4.0
+            and (g_pk - b_pk) >= float(np.median(prof_g[far_m] - prof_b[far_m])) + 2.0
         )
         if sun_hit or shadow_hit:
             hits += 1
@@ -896,13 +896,17 @@ def extract_cell_markings_and_assets(
                     tl_c = sym_w if wr >= 26.0 and wl < 0.72 * wr else wl
                 if tr_c is None:
                     tr_c = -(sym_w if wl >= 26.0 and wr < 0.72 * wl else wr)
-                span_w = tl_c - tr_c
+                # Clamp transverse scan corridor to the straight leg width (+/- 3.5 ft) so flared curb returns at
+                # d_probe NEVER flood across_vals with 30 ft of cross-street apron/sidewalk (fixes 13, 16, 18, 19 two-line!)
+                tl_scan = min(tl_c, max(wl + 3.5, 14.0))
+                tr_scan = max(tr_c, -max(wr + 3.5, 14.0))
+                span_w = tl_scan - tr_scan
                 if span_w < 16.0 or span_w > 120.0:
                     continue
-                best_mid_fallback = (d_probe, tl_c, tr_c)
+                best_mid_fallback = (d_probe, tl_scan, tr_scan)
 
                 along_vals = np.arange(scan_d0, scan_d1 + 0.01, 0.5, dtype=np.float64)
-                across_vals = np.arange(tr_c + 1.0, tl_c - 1.0 + 0.01, 0.6, dtype=np.float64)
+                across_vals = np.arange(tr_scan + 1.0, tl_scan - 1.0 + 0.01, 0.6, dtype=np.float64)
                 if len(along_vals) < 16 or len(across_vals) < 14:
                     continue
                 aa, cc = np.meshgrid(along_vals, across_vals, indexing="ij")
@@ -925,211 +929,226 @@ def extract_cell_markings_and_assets(
                 stripe_g = _nearest_sample(thin_stripe_2d, cols, rows).reshape(n_al, n_ac) & unocc_g
                 yel_g = _nearest_sample(yel_stripe_2d, cols, rows).reshape(n_al, n_ac) & unocc_g
                 subtle_g = _nearest_sample(subtle_stripe_2d, cols, rows).reshape(n_al, n_ac) & unocc_g
+                gray_g = _nearest_sample(pmasks["gray"], cols, rows).reshape(n_al, n_ac)
 
-                # --- Candidate A: Continental or Ladder Crosswalk (sharp & yellow passes ONLY — never noisy PCC joints!) ---
+                # --- Candidate A: Continental or Ladder Crosswalk (sharp & yellow passes ONLY — bounded skew <= 12 deg!) ---
                 win_rows = 20  # 10.0 ft at 0.5 ft step
-                max_xw_start = min(scan_d1 - 10.0, max(corner_ref_d + 12.0, cross_half + 12.0))
-                mid_across_t = 0.5 * (tl_c + tr_c)
-                for pass_name, mask_a in (("sharp", stripe_g), ("yellow", yel_g)):
-                    min_bar_col = 0.28 if pass_name == "yellow" else 0.34
-                    for r0 in range(0, max(1, n_al - win_rows + 1), 2):
-                        r1 = min(n_al, r0 + win_rows)
-                        if float(along_vals[r0]) > max_xw_start:
-                            break
-                        if (r1 - r0) < 18:
-                            continue
-                        # Measure THREE separated 2-ft bands with 1.5-ft dead zones between them:
-                        #   top = [r0+1..r0+5] (0.5..2.5 ft), mid = [r0+8..r0+12] (4.0..6.0 ft), bot = [r0+15..r0+19] (7.5..9.5 ft)
-                        # A true 8-12 ft continental/ladder bar is painted across ALL THREE bands (~0.80+);
-                        # ANY single 1-2 ft transverse line hits <=1 band (min==0), ANY two-line crosswalk
-                        # (lines >= 8.5 ft apart) has bare dark asphalt in `mid` (min==0), and STOP/TURN
-                        # pavement legends cannot form full-width uniform vertical bars across all 3 bands!
-                        top_s, top_u = mask_a[r0 + 1 : r0 + 5, :], unocc_g[r0 + 1 : r0 + 5, :]
-                        mid_s, mid_u = mask_a[r0 + 8 : r0 + 12, :], unocc_g[r0 + 8 : r0 + 12, :]
-                        bot_s, bot_u = mask_a[r0 + 15 : r0 + 19, :], unocc_g[r0 + 15 : r0 + 19, :]
-                        top_p = np.where(top_u.mean(axis=0) >= 0.40, top_s.sum(axis=0) / np.maximum(1, top_u.sum(axis=0)), 0.0)
-                        mid_p = np.where(mid_u.mean(axis=0) >= 0.40, mid_s.sum(axis=0) / np.maximum(1, mid_u.sum(axis=0)), 0.0)
-                        bot_p = np.where(bot_u.mean(axis=0) >= 0.40, bot_s.sum(axis=0) / np.maximum(1, bot_u.sum(axis=0)), 0.0)
-                        col_prof = np.minimum(np.minimum(top_p, mid_p), bot_p)
-                        bar_mask = col_prof >= min_bar_col
-                        bars_t: list[float] = []
-                        bi = 0
-                        while bi < len(bar_mask):
-                            if not bar_mask[bi]:
-                                bi += 1
+                max_xw_start = min(scan_d1 - 10.0, max(corner_ref_d + 18.0, cross_half + 18.0))
+                mid_across_t = 0.5 * (tl_scan + tr_scan)
+                if abs(sk_deg) <= 12.0:
+                    for pass_name, mask_a in (("sharp", stripe_g), ("yellow", yel_g)):
+                        min_bar_col = 0.28 if pass_name == "yellow" else 0.34
+                        for r0 in range(0, max(1, n_al - win_rows + 1), 2):
+                            r1 = min(n_al, r0 + win_rows)
+                            if float(along_vals[r0]) > max_xw_start:
+                                break
+                            if (r1 - r0) < 18:
                                 continue
-                            bj = bi
-                            while bj < len(bar_mask) and bar_mask[bj]:
-                                bj += 1
-                            bw_ft = (bj - bi) * 0.6
-                            if 0.9 <= bw_ft <= 5.6:
-                                bars_t.append(float(np.mean(across_vals[bi:bj])))
-                            bi = bj
-                        if len(bars_t) < 4:
-                            continue
-                        bars_t.sort()
-                        gaps = [bars_t[k + 1] - bars_t[k] for k in range(len(bars_t) - 1)]
-                        med_gap = float(np.median(gaps))
-                        bar_span = bars_t[-1] - bars_t[0]
-                        # True continental crosswalk spans BOTH sides of street midpoint (never a one-sided STOP/arrow cluster!)
-                        if not (2.8 <= med_gap <= 9.0) or bar_span < max(18.0, 0.44 * span_w):
-                            continue
-                        if not (bars_t[0] < mid_across_t - 2.0 and bars_t[-1] > mid_across_t + 2.0):
-                            continue
-                        if len(gaps) >= 4:
-                            # Reject chaotic concrete/paver texture (true continental bars have regular cadence!)
-                            inlier_gaps = [g_v for g_v in gaps if g_v <= 1.8 * med_gap]
-                            if len(inlier_gaps) >= 3 and (float(np.std(inlier_gaps)) / max(1.0, med_gap)) > 0.42:
+                            top_s, top_u = mask_a[r0 + 1 : r0 + 5, :], unocc_g[r0 + 1 : r0 + 5, :]
+                            mid_s, mid_u = mask_a[r0 + 8 : r0 + 12, :], unocc_g[r0 + 8 : r0 + 12, :]
+                            bot_s, bot_u = mask_a[r0 + 15 : r0 + 19, :], unocc_g[r0 + 15 : r0 + 19, :]
+                            top_p = np.where(top_u.mean(axis=0) >= 0.40, top_s.sum(axis=0) / np.maximum(1, top_u.sum(axis=0)), 0.0)
+                            mid_p = np.where(mid_u.mean(axis=0) >= 0.40, mid_s.sum(axis=0) / np.maximum(1, mid_u.sum(axis=0)), 0.0)
+                            bot_p = np.where(bot_u.mean(axis=0) >= 0.40, bot_s.sum(axis=0) / np.maximum(1, bot_u.sum(axis=0)), 0.0)
+                            col_prof = np.minimum(np.minimum(top_p, mid_p), bot_p)
+                            bar_mask = col_prof >= min_bar_col
+                            bars_t: list[float] = []
+                            bar_widths_ft: list[float] = []
+                            bi = 0
+                            while bi < len(bar_mask):
+                                if not bar_mask[bi]:
+                                    bi += 1
+                                    continue
+                                bj = bi
+                                while bj < len(bar_mask) and bar_mask[bj]:
+                                    bj += 1
+                                bw_ft = (bj - bi) * 0.6
+                                if 1.1 <= bw_ft <= 5.6:
+                                    bars_t.append(float(np.mean(across_vals[bi:bj])))
+                                    bar_widths_ft.append(bw_ft)
+                                bi = bj
+                            if len(bars_t) < 4:
+                                continue
+                            # Reject thin lane lines/cars inside a two-line crosswalk (true continental bars average >= 1.5 ft wide!)
+                            if float(np.median(bar_widths_ft)) < 1.2:
+                                continue
+                            bars_t.sort()
+                            gaps = [bars_t[k + 1] - bars_t[k] for k in range(len(bars_t) - 1)]
+                            med_gap = float(np.median(gaps))
+                            bar_span = bars_t[-1] - bars_t[0]
+                            if not (2.8 <= med_gap <= 9.0) or bar_span < max(18.0, 0.44 * span_w):
+                                continue
+                            if not (bars_t[0] < mid_across_t - 2.0 and bars_t[-1] > mid_across_t + 2.0):
+                                continue
+                            if len(gaps) >= 4:
+                                inlier_gaps = [g_v for g_v in gaps if g_v <= 1.8 * med_gap]
+                                if len(inlier_gaps) >= 3 and (float(np.std(inlier_gaps)) / max(1.0, med_gap)) > 0.36:
+                                    continue
+
+                            bar_vals = []
+                            gap_vals = []
+                            gap_mid_vals = []
+                            for tb in bars_t:
+                                idx_b = np.abs(across_vals - tb) <= 0.9
+                                if idx_b.any():
+                                    bar_vals.append(float(col_prof[idx_b].max()))
+                            for k_g in range(len(bars_t) - 1):
+                                if bars_t[k_g + 1] - bars_t[k_g] <= 1.7 * med_gap:
+                                    mid_g = 0.5 * (bars_t[k_g] + bars_t[k_g + 1])
+                                    idx_g = np.abs(across_vals - mid_g) <= 0.6
+                                    if idx_g.any():
+                                        gap_vals.append(float(col_prof[idx_g].min()))
+                                        gap_mid_vals.append(float(mid_p[idx_g].mean()))
+                            mean_bar_p = float(np.mean(bar_vals)) if bar_vals else 0.0
+                            mean_gap_p = float(np.mean(gap_vals)) if gap_vals else 1.0
+                            mean_gap_mid = float(np.mean(gap_mid_vals)) if gap_mid_vals else 1.0
+                            min_mbp = 0.56 if len(bars_t) == 4 else (0.50 if float(along_vals[r0]) > corner_ref_d + 8.0 else 0.48)
+                            if mean_bar_p < min_mbp or mean_bar_p < 2.35 * max(0.05, mean_gap_p) or mean_gap_mid > 0.24:
                                 continue
 
-                        # Verify crisp periodic bar-vs-gap contrast in the interior (dark asphalt between painted bars!)
-                        bar_vals = []
-                        gap_vals = []
-                        gap_mid_vals = []
-                        for tb in bars_t:
-                            idx_b = np.abs(across_vals - tb) <= 0.9
-                            if idx_b.any():
-                                bar_vals.append(float(col_prof[idx_b].max()))
-                        for k_g in range(len(bars_t) - 1):
-                            if bars_t[k_g + 1] - bars_t[k_g] <= 1.7 * med_gap:
-                                mid_g = 0.5 * (bars_t[k_g] + bars_t[k_g + 1])
-                                idx_g = np.abs(across_vals - mid_g) <= 0.6
-                                if idx_g.any():
-                                    gap_vals.append(float(col_prof[idx_g].min()))
-                                    gap_mid_vals.append(float(mid_p[idx_g].mean()))
-                        mean_bar_p = float(np.mean(bar_vals)) if bar_vals else 0.0
-                        mean_gap_p = float(np.mean(gap_vals)) if gap_vals else 1.0
-                        mean_gap_mid = float(np.mean(gap_mid_vals)) if gap_mid_vals else 1.0
-                        min_mbp = 0.56 if len(bars_t) == 4 else (0.50 if float(along_vals[r0]) > corner_ref_d + 8.0 else 0.48)
-                        if mean_bar_p < min_mbp or mean_bar_p < 2.35 * max(0.05, mean_gap_p) or mean_gap_mid > 0.24:
-                            continue
+                            # Refine exact longitudinal bar start/end sharply (0.34 threshold prevents blooming into a stop bar 4-5 ft behind like 15_random!)
+                            e0 = max(0, r0 - 8)
+                            e1 = min(n_al, r1 + 10)
+                            bar_cols = np.zeros(n_ac, dtype=bool)
+                            for tb in bars_t:
+                                bar_cols |= np.abs(across_vals - tb) <= 1.2
+                            bar_row_prof = np.where(
+                                unocc_g[e0:e1, bar_cols].sum(axis=1) >= 4,
+                                mask_a[e0:e1, bar_cols].sum(axis=1) / np.maximum(1, unocc_g[e0:e1, bar_cols].sum(axis=1)),
+                                0.0,
+                            )
+                            act = bar_row_prof >= 0.34
+                            mid_local = (r0 + r1) // 2 - e0
+                            li_a = mid_local
+                            while li_a > 0 and act[li_a - 1]:
+                                li_a -= 1
+                            ri_a = mid_local
+                            while ri_a < len(act) - 1 and act[ri_a + 1]:
+                                ri_a += 1
+                            b_d0 = float(along_vals[e0 + li_a])
+                            b_d1 = float(along_vals[e0 + ri_a])
+                            depth_ft = b_d1 - b_d0
+                            if not (6.5 <= depth_ft <= 20.0):
+                                continue
 
-                        # Refine exact longitudinal bar start/end (expand +/- 6 ft to catch full 10-18 ft bars)
-                        e0 = max(0, r0 - 8)
-                        e1 = min(n_al, r1 + 10)
-                        bar_cols = np.zeros(n_ac, dtype=bool)
-                        for tb in bars_t:
-                            bar_cols |= np.abs(across_vals - tb) <= 1.2
-                        bar_row_prof = np.where(
-                            unocc_g[e0:e1, bar_cols].sum(axis=1) >= 4,
-                            mask_a[e0:e1, bar_cols].sum(axis=1) / np.maximum(1, unocc_g[e0:e1, bar_cols].sum(axis=1)),
-                            0.0,
-                        )
-                        act = bar_row_prof >= 0.24
-                        mid_local = (r0 + r1) // 2 - e0
-                        li_a = mid_local
-                        while li_a > 0 and act[li_a - 1]:
-                            li_a -= 1
-                        ri_a = mid_local
-                        while ri_a < len(act) - 1 and act[ri_a + 1]:
-                            ri_a += 1
-                        b_d0 = float(along_vals[e0 + li_a])
-                        b_d1 = float(along_vals[e0 + ri_a])
-                        depth_ft = b_d1 - b_d0
-                        if not (6.5 <= depth_ft <= 21.0):
-                            continue
-
-                        # Wheel-track & vehicle-occlusion lattice bar recovery (prevents EC-07 gapped fragments!)
-                        full_u = unocc_g[e0 + li_a : e0 + ri_a + 1, :]
-                        full_lc = lc_g[e0 + li_a : e0 + ri_a + 1, :]
-                        full_s = subtle_g[e0 + li_a : e0 + ri_a + 1, :]
-                        full_y = yel_g[e0 + li_a : e0 + ri_a + 1, :]
-                        col_full_s = np.where(full_u.sum(axis=0) >= 2, full_s.sum(axis=0) / np.maximum(1, full_u.sum(axis=0)), 0.0)
-                        col_full_y = np.where(full_u.sum(axis=0) >= 2, full_y.sum(axis=0) / np.maximum(1, full_u.sum(axis=0)), 0.0)
-                        is_yel_xw = (pass_name == "yellow") or (float(full_y.mean()) >= 0.08)
-                        recovered_bars = list(bars_t)
-                        if 3.0 <= med_gap <= 8.5:
-                            anchor_t = bars_t[0]
-                            k_lo = int(math.floor((tr_c + 1.8 - anchor_t) / med_gap))
-                            k_hi = int(math.ceil((tl_c - 1.8 - anchor_t) / med_gap))
-                            for k_lat in range(k_lo, k_hi + 1):
-                                t_slot = anchor_t + k_lat * med_gap
-                                if not (tr_c + 1.5 <= t_slot <= tl_c - 1.5):
+                            # Guard against TWO-LINE crosswalk falsely read as continental (sheet 16 N, 19 S!):
+                            # True continental/ladder crosswalks have >= 20% paint inside the middle interior band;
+                            # a two-line crosswalk has bare asphalt (< 0.18) in the middle interior band!
+                            mid_int_pf = 1.0
+                            if (ri_a - li_a) >= 12:
+                                mid_band_u = unocc_g[e0 + li_a + 5 : e0 + ri_a - 4, :]
+                                mid_band_s = mask_a[e0 + li_a + 5 : e0 + ri_a - 4, :]
+                                mid_int_pf = float(mid_band_s.sum() / max(1, mid_band_u.sum())) if mid_band_u.sum() >= 20 else 1.0
+                                if mid_int_pf < 0.18:
                                     continue
-                                if any(abs(t_slot - eb) <= 0.55 * med_gap for eb in recovered_bars):
-                                    continue
-                                slot_m = np.abs(across_vals - t_slot) <= 1.2
-                                if not slot_m.any():
-                                    continue
-                                slot_s = float(col_full_s[slot_m].max())
-                                slot_y = float(col_full_y[slot_m].max())
-                                slot_occ = float(full_u[:, slot_m].mean()) < 0.45
-                                inside_span = (bars_t[0] <= t_slot <= bars_t[-1])
-                                if slot_s >= 0.14 or (is_yel_xw and slot_y >= 0.08) or (inside_span and slot_occ):
-                                    recovered_bars.append(float(t_slot))
-                        recovered_bars.sort()
 
-                        # Reject EC-07 gapped fragment on open asphalt, while ALLOWING a genuine raised center median gap (<= 26 ft)!
-                        if len(recovered_bars) < 4:
-                            continue
-                        rec_gaps = [recovered_bars[k + 1] - recovered_bars[k] for k in range(len(recovered_bars) - 1)]
-                        rec_med = float(np.median(rec_gaps))
-                        if (recovered_bars[-1] - recovered_bars[0]) < max(18.0, 0.50 * span_w):
-                            continue
-                        gap_limit = max(12.0, 2.15 * rec_med) if rec_med > 0.5 else 12.0
-                        bad_open_gap = False
-                        for gi_k, g_val in enumerate(rec_gaps):
-                            if g_val > gap_limit:
-                                # Allow ONE raised-median gap <= 26 ft on wide arterials when median/non-road sits inside the gap!
-                                g_lo_t = recovered_bars[gi_k] + 1.5
-                                g_hi_t = recovered_bars[gi_k + 1] - 1.5
-                                gap_cols_m = (across_vals >= g_lo_t) & (across_vals <= g_hi_t)
-                                non_road_in_gap = float((full_lc[:, gap_cols_m] != LC_ROAD).mean()) if gap_cols_m.any() else 0.0
-                                near_center = abs(0.5 * (g_lo_t + g_hi_t) - mid_across_t) <= 12.0
-                                if not (g_val <= 26.0 and span_w >= 54.0 and (non_road_in_gap >= 0.18 or near_center)):
-                                    bad_open_gap = True
-                                    break
-                        if bad_open_gap:
-                            continue
+                            # Wheel-track & vehicle-occlusion lattice bar recovery (strictly verified per-bar paint!)
+                            full_u = unocc_g[e0 + li_a : e0 + ri_a + 1, :]
+                            full_lc = lc_g[e0 + li_a : e0 + ri_a + 1, :]
+                            full_s = subtle_g[e0 + li_a : e0 + ri_a + 1, :]
+                            full_y = yel_g[e0 + li_a : e0 + ri_a + 1, :]
+                            col_full_s = np.where(full_u.sum(axis=0) >= 2, full_s.sum(axis=0) / np.maximum(1, full_u.sum(axis=0)), 0.0)
+                            col_full_y = np.where(full_u.sum(axis=0) >= 2, full_y.sum(axis=0) / np.maximum(1, full_u.sum(axis=0)), 0.0)
+                            is_yel_xw = (pass_name == "yellow") or (float(full_y.mean()) >= 0.08)
+                            recovered_bars = list(bars_t)
+                            if 3.0 <= med_gap <= 8.5:
+                                anchor_t = bars_t[0]
+                                k_lo = int(math.floor((tr_scan + 1.8 - anchor_t) / med_gap))
+                                k_hi = int(math.ceil((tl_scan - 1.8 - anchor_t) / med_gap))
+                                for k_lat in range(k_lo, k_hi + 1):
+                                    t_slot = anchor_t + k_lat * med_gap
+                                    if not (tr_scan + 1.5 <= t_slot <= tl_scan - 1.5):
+                                        continue
+                                    if any(abs(t_slot - eb) <= 0.55 * med_gap for eb in recovered_bars):
+                                        continue
+                                    slot_m = np.abs(across_vals - t_slot) <= 1.2
+                                    if not slot_m.any():
+                                        continue
+                                    slot_s = float(col_full_s[slot_m].max())
+                                    slot_y = float(col_full_y[slot_m].max())
+                                    slot_occ = float(full_u[:, slot_m].mean()) < 0.45
+                                    inside_span = (bars_t[0] <= t_slot <= bars_t[-1])
+                                    if slot_s >= 0.18 or (is_yel_xw and slot_y >= 0.10) or (inside_span and slot_occ):
+                                        recovered_bars.append(float(t_slot))
+                            recovered_bars.sort()
 
-                        # Check if ladder: measure transverse border rail paint STRICTLY in the inter-bar GAP columns
-                        # (pure continental has ~0% paint in gaps at top/bot edge; ladder has continuous 12-in rails >= 30%!)
-                        gap_cols = ~bar_cols
-                        top_edge = mask_a[max(0, e0 + li_a - 2) : min(n_al, e0 + li_a + 2), :].max(axis=0)
-                        bot_edge = mask_a[max(0, e0 + ri_a - 1) : min(n_al, e0 + ri_a + 3), :].max(axis=0)
-                        u_top_g = unocc_g[e0 + li_a, :] & gap_cols
-                        u_bot_g = unocc_g[e0 + ri_a, :] & gap_cols
-                        top_rail_g = float((top_edge & u_top_g).sum() / max(1, u_top_g.sum())) if u_top_g.sum() >= 6 else 0.0
-                        bot_rail_g = float((bot_edge & u_bot_g).sum() / max(1, u_bot_g.sum())) if u_bot_g.sum() >= 6 else 0.0
-                        top_rail = float(top_edge.sum() / max(1, unocc_g[e0 + li_a, :].sum()))
-                        bot_rail = float(bot_edge.sum() / max(1, unocc_g[e0 + ri_a, :].sum()))
-                        is_ladder = (
-                            len(bars_t) >= 5
-                            and mean_bar_p >= 0.48
-                            and ((top_rail_g >= 0.30 and bot_rail_g >= 0.30) or (top_rail >= 0.46 and bot_rail >= 0.46))
-                        )
-                        pf_bar = float(mask_a[e0 + li_a : e0 + ri_a + 1, :].sum() / max(1, unocc_g[e0 + li_a : e0 + ri_a + 1, :].sum()))
-                        min_pf_bar = 0.17 if is_yel_xw else 0.22
-                        if pf_bar < min_pf_bar:
-                            continue
-                        score_c = len(recovered_bars) * max(pf_bar, 0.25 * mean_bar_p) * (1.15 if abs(sk_deg) < 1.0 else 1.05) - 0.14 * max(0.0, b_d0 - (corner_ref_d + 4.0))
-                        if best_xw is None or score_c > best_xw["score"]:
-                            best_xw = {
-                                "score": score_c,
-                                "obs_type": "ladder" if is_ladder else "continental",
-                                "is_yellow": is_yel_xw,
-                                "d_start": b_d0,
-                                "d_end": b_d1,
-                                "tnx": tnx,
-                                "tny": tny,
-                                "t_left": tl_c,
-                                "t_right": tr_c,
-                                "bars_t": recovered_bars,
-                                "n_raw_bars": len(bars_t),
-                                "vis_frac": float(vis_g[e0 + li_a : e0 + ri_a + 1, :].mean()),
-                                "paint_frac": max(pf_bar, 0.5 * mean_bar_p),
-                                "mean_bar_p": mean_bar_p,
-                                "pf_bar": pf_bar,
-                            }
+                            # Reject EC-07 gapped fragment on open asphalt, while ALLOWING a genuine raised center median gap (<= 26 ft)!
+                            if len(recovered_bars) < 4:
+                                continue
+                            rec_gaps = [recovered_bars[k + 1] - recovered_bars[k] for k in range(len(recovered_bars) - 1)]
+                            rec_med = float(np.median(rec_gaps))
+                            if (recovered_bars[-1] - recovered_bars[0]) < max(18.0, 0.50 * span_w):
+                                continue
+                            gap_limit = max(12.0, 2.15 * rec_med) if rec_med > 0.5 else 12.0
+                            bad_open_gap = False
+                            for gi_k, g_val in enumerate(rec_gaps):
+                                if g_val > gap_limit:
+                                    g_lo_t = recovered_bars[gi_k] + 1.5
+                                    g_hi_t = recovered_bars[gi_k + 1] - 1.5
+                                    gap_cols_m = (across_vals >= g_lo_t) & (across_vals <= g_hi_t)
+                                    non_road_in_gap = float((full_lc[:, gap_cols_m] != LC_ROAD).mean()) if gap_cols_m.any() else 0.0
+                                    near_center = abs(0.5 * (g_lo_t + g_hi_t) - mid_across_t) <= 12.0
+                                    if not (g_val <= 26.0 and span_w >= 54.0 and (non_road_in_gap >= 0.18 or near_center)):
+                                        bad_open_gap = True
+                                        break
+                            if bad_open_gap:
+                                continue
 
-                # --- Candidate B: Two-Line Crosswalk (strict SHARP stripe_g across ALL 3 roadway thirds + dark asphalt interior!) ---
-                # Prevent hallucinated diagonal/midblock two-line crosswalks on STOP legends, arrows, shadows, or concrete seams!
+                            # Check if ladder: measure transverse border rail paint STRICTLY in pure mid-gap columns
+                            # (>= 1.4 ft away from EVERY bar center — eliminates bar-tip bloom that turned sheet 17 W/S & s08 W into ladder!)
+                            pure_gap_cols = np.ones(n_ac, dtype=bool)
+                            for tb_r in recovered_bars:
+                                pure_gap_cols &= np.abs(across_vals - tb_r) >= 1.4
+                            pure_gap_cols &= (across_vals >= recovered_bars[0]) & (across_vals <= recovered_bars[-1])
+                            top_edge = mask_a[max(0, e0 + li_a - 1) : min(n_al, e0 + li_a + 2), :].max(axis=0)
+                            bot_edge = mask_a[max(0, e0 + ri_a - 1) : min(n_al, e0 + ri_a + 2), :].max(axis=0)
+                            u_top_g = unocc_g[e0 + li_a, :] & pure_gap_cols
+                            u_bot_g = unocc_g[e0 + ri_a, :] & pure_gap_cols
+                            top_rail_g = float((top_edge & u_top_g).sum() / max(1, u_top_g.sum())) if u_top_g.sum() >= 6 else 0.0
+                            bot_rail_g = float((bot_edge & u_bot_g).sum() / max(1, u_bot_g.sum())) if u_bot_g.sum() >= 6 else 0.0
+                            mid_gap_u = unocc_g[e0 + li_a + 4 : max(e0 + li_a + 5, e0 + ri_a - 3), :][:, pure_gap_cols]
+                            mid_gap_s = mask_a[e0 + li_a + 4 : max(e0 + li_a + 5, e0 + ri_a - 3), :][:, pure_gap_cols]
+                            mid_gap_paint = float(mid_gap_s.sum() / max(1, mid_gap_u.sum())) if mid_gap_u.sum() >= 10 else 0.15
+                            is_ladder = (
+                                len(bars_t) >= 5
+                                and mean_bar_p >= 0.48
+                                and top_rail_g >= 0.42
+                                and bot_rail_g >= 0.42
+                                and min(top_rail_g, bot_rail_g) >= 2.2 * max(0.04, mid_gap_paint)
+                            )
+                            pf_bar = float(mask_a[e0 + li_a : e0 + ri_a + 1, :].sum() / max(1, unocc_g[e0 + li_a : e0 + ri_a + 1, :].sum()))
+                            min_pf_bar = 0.17 if is_yel_xw else 0.22
+                            if pf_bar < min_pf_bar:
+                                continue
+                            score_c = len(recovered_bars) * max(pf_bar, 0.25 * mean_bar_p) * (1.15 if abs(sk_deg) < 1.0 else 1.02) - 0.14 * max(0.0, b_d0 - (corner_ref_d + 4.0))
+                            if best_xw is None or score_c > best_xw["score"]:
+                                best_xw = {
+                                    "score": score_c,
+                                    "obs_type": "ladder" if is_ladder else "continental",
+                                    "is_yellow": is_yel_xw,
+                                    "d_start": b_d0,
+                                    "d_end": b_d1,
+                                    "tnx": tnx,
+                                    "tny": tny,
+                                    "t_left": tl_scan,
+                                    "t_right": tr_scan,
+                                    "bars_t": recovered_bars,
+                                    "n_raw_bars": len(bars_t),
+                                    "vis_frac": float(vis_g[e0 + li_a : e0 + ri_a + 1, :].mean()),
+                                    "paint_frac": max(pf_bar, 0.5 * mean_bar_p),
+                                    "mean_bar_p": mean_bar_p,
+                                    "pf_bar": pf_bar,
+                                    "mid_int_pf": mid_int_pf,
+                                }
+
+                # --- Candidate B: Two-Line Crosswalk (STRICT full-width BOTH-halves 12-24 in stripe + dark asphalt interior!) ---
+                # Rejects single half-width STOP bars paired with STOP word legends or concrete seams (kills sheet 11, s08 S, sheet 18 alley, sheet 20 N/S!)
                 arm_probe_pt = Point(inode.x_2229 + (corner_ref_d + 6.0) * ux, inode.y_2229 + (corner_ref_d + 6.0) * uy)
                 arm_ref_xw_near = xwalk_ref_tree is not None and len(xwalk_ref_tree.query(arm_probe_pt.buffer(28.0))) > 0
-                if abs(sk_deg) <= 18.0 or arm_ref_xw_near:
-                    min_row_pk = 0.24 if arm_ref_xw_near else 0.28
+                is_narrow_local = (span_w < 38.0) and (seg.road_class == "local") and (not arm_ref_xw_near)
+                if abs(sk_deg) <= 16.0 or arm_ref_xw_near:
+                    min_row_pk = 0.28 if arm_ref_xw_near else (0.46 if is_narrow_local else 0.34)
                     u_row = unocc_g.sum(axis=1)
-                    # Use SHARP thin_white|thin_yellow (stripe_g), dilated by ONLY +/-1 row (+/-0.5 ft), NEVER noisy subtle_g!
                     band3 = np.zeros_like(stripe_g)
                     band3[0, :] = stripe_g[0:2, :].max(axis=0)
                     band3[-1, :] = stripe_g[-2:, :].max(axis=0)
@@ -1137,23 +1156,51 @@ def extract_cell_markings_and_assets(
                         band3[1:-1, :] = np.maximum.reduce([stripe_g[:-2, :], stripe_g[1:-1, :], stripe_g[2:, :]])
                     row_prof_raw = np.where(u_row >= max(8, int(0.40 * n_ac)), stripe_g.sum(axis=1) / np.maximum(1, u_row), 0.0)
                     row_prof = np.where(u_row >= max(8, int(0.40 * n_ac)), (band3 & unocc_g).sum(axis=1) / np.maximum(1, u_row), 0.0)
+                    half_ac = n_ac // 2
+                    min_half_cov = 0.25 if arm_ref_xw_near else (0.42 if is_narrow_local else 0.30)
+                    t_min_3 = 0.18 if arm_ref_xw_near else (0.30 if is_narrow_local else 0.20)
                     peak_rows: list[int] = []
-                    for ri_p in range(1, n_al - 1):
+                    for ri_p in range(2, n_al - 2):
                         if row_prof[ri_p] >= min_row_pk and row_prof[ri_p] >= row_prof[ri_p - 1] and row_prof[ri_p] >= row_prof[ri_p + 1]:
+                            # 1) Full-width BOTH-halves continuity (a half-width STOP bar has departing half < 0.15 -> rejected!)
+                            u_lh = unocc_g[ri_p, :half_ac]
+                            u_rh = unocc_g[ri_p, half_ac:]
+                            if float(u_lh.mean()) < 0.30 or float(u_rh.mean()) < 0.30:
+                                continue
+                            cov_lh = float((band3[ri_p, :half_ac] & u_lh).sum() / max(1, u_lh.sum()))
+                            cov_rh = float((band3[ri_p, half_ac:] & u_rh).sum() / max(1, u_rh.sum()))
+                            if cov_lh < min_half_cov or cov_rh < min_half_cov:
+                                continue
+                            # 2) All visible thirds painted
                             third = max(3, n_ac // 3)
-                            t_min_3 = 0.14 if arm_ref_xw_near else 0.17
                             thirds_ok = 0
                             thirds_vis = 0
                             for k3 in range(3):
                                 sl3 = slice(k3 * third, (k3 + 1) * third if k3 < 2 else n_ac)
                                 u3 = unocc_g[ri_p, sl3]
-                                if float(u3.mean()) >= 0.35:
+                                if float(u3.mean()) >= 0.30:
                                     thirds_vis += 1
                                     if float((band3[ri_p, sl3] & u3).sum() / max(1, u3.sum())) >= t_min_3:
                                         thirds_ok += 1
-                            # Require ALL visible thirds (and at least 3 of 3 when fully visible, or 2/2 when 1 third car-occluded) to be painted!
-                            if (thirds_vis == 3 and thirds_ok == 3) or (thirds_vis == 2 and thirds_ok == 2 and row_prof[ri_p] >= 0.36):
-                                peak_rows.append(ri_p)
+                            if not ((thirds_vis == 3 and thirds_ok == 3) or (thirds_vis == 2 and thirds_ok == 2 and row_prof[ri_p] >= 0.38)):
+                                continue
+                            # 3) Narrow 12-24 in stripe thickness (measured at >= 0.24 so 18-24 in thermoplastic lines pass <= 7 rows while 8-ft STOP words fail!)
+                            thick_r = int(np.sum(row_prof_raw[max(0, ri_p - 5) : min(n_al, ri_p + 6)] >= 0.24))
+                            if thick_r > 7:
+                                continue
+                            # 4) Symmetric pavement brightness before vs after stripe, measuring PAINTED 3-row max band (handles 2-4 deg skew!)
+                            pre_u_l = unocc_g[max(0, ri_p - 6) : max(0, ri_p - 2), :]
+                            post_u_l = unocc_g[min(n_al, ri_p + 3) : min(n_al, ri_p + 7), :]
+                            if pre_u_l.sum() >= 10 and post_u_l.sum() >= 10:
+                                pre_g = float(np.median(gray_g[max(0, ri_p - 6) : max(0, ri_p - 2), :][pre_u_l]))
+                                post_g = float(np.median(gray_g[min(n_al, ri_p + 3) : min(n_al, ri_p + 7), :][post_u_l]))
+                                b3_g = gray_g[max(0, ri_p - 1) : min(n_al, ri_p + 2), :].max(axis=0)
+                                paint_cols_r = band3[ri_p] & unocc_g[ri_p]
+                                line_g = float(np.median(b3_g[paint_cols_r])) if paint_cols_r.any() else 0.0
+                                min_jump = 12.0 if max(pre_g, post_g) >= 70.0 else 7.0
+                                if (abs(pre_g - post_g) > 28.0 and line_g < max(pre_g, post_g) + 25.0) or line_g < max(pre_g, post_g) + min_jump:
+                                    continue
+                            peak_rows.append(ri_p)
                     for ia in range(len(peak_rows)):
                         ra = peak_rows[ia]
                         if float(along_vals[ra]) > max_xw_start:
@@ -1165,7 +1212,9 @@ def extract_cell_markings_and_assets(
                                 continue
                             interior_mean = float(row_prof_raw[ra + 3 : rb - 2].mean()) if (rb - ra) >= 7 else 1.0
                             pair_strength = 0.5 * (float(row_prof[ra]) + float(row_prof[rb]))
-                            if interior_mean > 0.11 or pair_strength < 2.50 * max(0.04, interior_mean):
+                            if interior_mean > 0.16 or pair_strength < 2.50 * max(0.04, interior_mean):
+                                continue
+                            if is_narrow_local and pair_strength < 0.46:
                                 continue
                             is_yel_2 = float(yel_g[[ra, rb], :].mean()) >= 0.08
                             score_2 = 2.8 * pair_strength * (1.12 if abs(sk_deg) < 1.0 else 1.02) - 0.12 * max(0.0, float(along_vals[ra]) - (corner_ref_d + 4.0))
@@ -1174,14 +1223,15 @@ def extract_cell_markings_and_assets(
                                 and best_xw["obs_type"] != "two-line"
                                 and best_xw.get("n_raw_bars", len(best_xw["bars_t"])) >= 6
                                 and best_xw.get("mean_bar_p", 0.0) >= 0.54
-                                and best_xw.get("pf_bar", 0.0) >= 0.18
+                                and best_xw.get("pf_bar", 0.0) >= 0.22
+                                and best_xw.get("mid_int_pf", 0.0) >= 0.24
                             )
                             beats_weak_cont = (
                                 best_xw is not None
                                 and best_xw["obs_type"] != "two-line"
                                 and not strong_cont_locked
                                 and pair_strength >= 0.34
-                                and interior_mean <= 0.10
+                                and interior_mean <= 0.15
                             )
                             if best_xw is None or (best_xw["obs_type"] == "two-line" and score_2 > best_xw["score"]) or beats_weak_cont:
                                 best_xw = {
@@ -1192,16 +1242,16 @@ def extract_cell_markings_and_assets(
                                     "d_end": float(along_vals[rb]),
                                     "tnx": tnx,
                                     "tny": tny,
-                                    "t_left": tl_c,
-                                    "t_right": tr_c,
+                                    "t_left": tl_scan,
+                                    "t_right": tr_scan,
                                     "bars_t": [],
                                     "vis_frac": float(vis_g[ra : rb + 1, :].mean()),
                                     "paint_frac": pair_strength,
                                 }
 
-                # Fast early-exit: ONLY for crisp >=6-bar continental/ladder crosswalks (let two-line test all skews for jogged intersections!)
+                # Fast early-exit: ONLY for crisp >=6-bar continental/ladder crosswalks with solid interior bars (mid_int_pf >= 0.24)!
                 if abs(sk_deg) < 0.5 and best_xw is not None and best_xw["d_start"] <= corner_ref_d + 10.0:
-                    if best_xw["obs_type"] in ("continental", "ladder") and len(best_xw["bars_t"]) >= 6 and best_xw["paint_frac"] >= 0.28:
+                    if best_xw["obs_type"] in ("continental", "ladder") and len(best_xw["bars_t"]) >= 6 and best_xw["paint_frac"] >= 0.28 and best_xw.get("mid_int_pf", 0.0) >= 0.24:
                         break
 
             d_start = best_xw["d_start"] if best_xw else best_mid_fallback[0]
@@ -1483,8 +1533,8 @@ def extract_cell_markings_and_assets(
                 int_stop_states.append("confirmed_absent")
                 continue
 
-            sb_start = (d_end + (6.0 if obs_type == "ladder" else 5.0)) if verified_xw_obs else max(scan_d0 + 2.0, cross_half + 4.0)
-            sb_end = min(seg.length_ft - 10.0, sb_start + 18.0)
+            sb_start = (d_end + 3.2) if verified_xw_obs else max(scan_d0, cross_half - 2.0)
+            sb_end = min(seg.length_ft - 10.0, sb_start + 28.0)
             if sb_end - sb_start < 4.0:
                 int_stop_states.append("insufficient_imagery")
                 continue
@@ -1506,10 +1556,11 @@ def extract_cell_markings_and_assets(
                             if pnx * nx + pny * ny >= 0.88:
                                 sb_nx, sb_ny = pnx, pny
 
-            # Start grid 3 ft ahead of sb_start so we can verify dark asphalt separation BEFORE the stop bar!
-            sb_grid_start = max(d_end + 1.0 if verified_xw_obs else (sb_start - 3.0), sb_start - 3.5)
-            sb_along = np.arange(sb_grid_start, sb_end + 4.01, 0.5, dtype=np.float64)
-            sb_across = np.arange(1.0, max(5.5, t_left - 0.8), 0.75, dtype=np.float64)
+            # Start grid 3.5 ft ahead of sb_start so we can verify dark asphalt separation BEFORE the stop bar!
+            sb_grid_start = max(d_end + 0.5 if verified_xw_obs else (sb_start - 3.5), sb_start - 3.5)
+            sb_along = np.arange(sb_grid_start, sb_end + 4.51, 0.5, dtype=np.float64)
+            sb_t_hi = min(t_left, max(wl + 1.5, 10.0)) - 0.8
+            sb_across = np.arange(1.0, max(5.5, sb_t_hi), 0.75, dtype=np.float64)
             if len(sb_along) < 12 or len(sb_across) < 6:
                 int_stop_states.append("insufficient_imagery")
                 continue
@@ -1524,19 +1575,27 @@ def extract_cell_markings_and_assets(
                 ssh = _nearest_sample(feats["shadow"], scols, srows).reshape(len(sb_along), len(sb_across))
                 sveh = _nearest_sample(veh_mask_2d, scols, srows).reshape(len(sb_along), len(sb_across))
                 sunocc = (~stree) & (~sveh) & (slc != LC_BUILDING) & (slc == LC_ROAD)
-                # Crisp painted stop bar mask (rejects faint concrete-to-asphalt pavement seams at s00/s01/s04/s06!)
+                # Calibrated crisp painted stop bar mask (catches real 12-24 in white stop bars on sunlit & shaded AC/PCC while rejecting pavement seams!)
                 sb_th = _nearest_sample(pmasks["tophat_gray"], scols, srows).reshape(len(sb_along), len(sb_across))
                 sb_be = _nearest_sample(pmasks["bright_excess"], scols, srows).reshape(len(sb_along), len(sb_across))
                 sb_gr = _nearest_sample(pmasks["gray"], scols, srows).reshape(len(sb_along), len(sb_across))
+                sb_yl = _nearest_sample(pmasks["yellow"], scols, srows).reshape(len(sb_along), len(sb_across))
                 swh_base = _nearest_sample(pmasks["white"], scols, srows).reshape(len(sb_along), len(sb_across))
                 crisp_sb = (
-                    ((sb_gr >= 75.0) & (sb_th >= 24.0) & (sb_be >= 18.0))
-                    | ((sb_gr < 75.0) & (sb_th >= 13.0) & (sb_be >= 10.0))
+                    ((sb_gr >= 75.0) & (sb_th >= 14.0) & (sb_be >= 10.0))
+                    | ((sb_gr < 75.0) & (sb_th >= 8.0) & (sb_be >= 6.0))
                 )
-                swh = swh_base & crisp_sb & sunocc
+                swh = swh_base & crisp_sb & sunocc & (~sb_yl)
+                # 3-row (+/-0.5 ft) max projection absorbs 2-4 deg slight approach skew across wide approaches (sheets 11, 13, 15, 16, 18, 19!)
+                swh3 = np.zeros_like(swh)
+                swh3[0, :] = swh[0:2, :].max(axis=0)
+                swh3[-1, :] = swh[-2:, :].max(axis=0)
+                if len(sb_along) > 2:
+                    swh3[1:-1, :] = np.maximum.reduce([swh[:-2, :], swh[1:-1, :], swh[2:, :]])
                 svis = float((sunocc & (~ssh)).mean())
                 u_cnt = sunocc.sum(axis=1)
-                row_wh = np.where(u_cnt >= max(5, int(0.45 * len(sb_across))), swh.sum(axis=1) / np.maximum(1, u_cnt), 0.0)
+                row_wh_raw = np.where(u_cnt >= max(5, int(0.40 * len(sb_across))), swh.sum(axis=1) / np.maximum(1, u_cnt), 0.0)
+                row_wh = np.where(u_cnt >= max(5, int(0.40 * len(sb_across))), (swh3 & sunocc).sum(axis=1) / np.maximum(1, u_cnt), 0.0)
                 valid_sb_rows = (sb_along >= sb_start) & (sb_along <= sb_end)
                 if not valid_sb_rows.any():
                     int_stop_states.append("confirmed_absent")
@@ -1544,47 +1603,55 @@ def extract_cell_markings_and_assets(
                 cand_wh = np.where(valid_sb_rows, row_wh, -1.0)
                 best_r = int(np.argmax(cand_wh))
                 half_c = len(sb_across) // 2
-                # Use ONLY +/-1 row (+/-0.5 ft) around best_r and require BOTH halves solidly painted!
                 band_r = slice(max(0, best_r - 1), min(len(sb_along), best_r + 2))
                 u_l = sunocc[band_r, :half_c].any(axis=0)
                 u_r = sunocc[band_r, half_c:].any(axis=0)
                 w_l = float(swh[band_r, :half_c].max(axis=0)[u_l].mean()) if u_l.sum() >= 3 else None
                 w_r = float(swh[band_r, half_c:].max(axis=0)[u_r].mean()) if u_r.sum() >= 3 else None
                 if w_l is not None and w_r is not None:
-                    both_halves = (w_l >= 0.45 and w_r >= 0.45) or (max(w_l, w_r) >= 0.65 and min(w_l, w_r) >= 0.32)
+                    both_halves = (w_l >= 0.34 and w_r >= 0.34) or (max(w_l, w_r) >= 0.50 and min(w_l, w_r) >= 0.22)
                 elif w_l is not None:
-                    both_halves = w_l >= 0.65
+                    both_halves = w_l >= 0.48
                 elif w_r is not None:
-                    both_halves = w_r >= 0.65
+                    both_halves = w_r >= 0.48
                 else:
                     both_halves = False
-                # Verify crisp 12-24 in isolated horizontal bar: DARK asphalt >= 2 ft BEFORE AND >= 2 ft BEHIND,
-                # AND symmetric pavement tone before vs behind (|pre_gray - post_gray| <= 22 rejects concrete/asphalt joints!)
+                # CA MUTCD stop bars are ALWAYS WHITE (never yellow school crosswalk bars like 17 W!)
+                yel_at_bar = float(sb_yl[band_r, :].max(axis=0)[sunocc[band_r, :].any(axis=0)].mean()) if sunocc[band_r, :].any() else 0.0
+                # Verify crisp 12-24 in isolated horizontal bar: dark asphalt before & behind, symmetric pavement tone (allowing strong paint near shadow edges!)
                 pre_sl = slice(max(0, best_r - 7), max(0, best_r - 3))
                 post_sl = slice(min(len(sb_along), best_r + 4), min(len(sb_along), best_r + 8))
-                pre_rows = row_wh[pre_sl]
-                post_rows = row_wh[post_sl]
-                pre_dark = (float(pre_rows.mean()) <= 0.12) if len(pre_rows) >= 2 else False
-                post_dark = (float(post_rows.mean()) <= 0.14) if len(post_rows) >= 2 else False
+                pre_rows = row_wh_raw[pre_sl]
+                post_rows = row_wh_raw[post_sl]
+                pre_dark = (float(pre_rows.mean()) <= 0.18) if len(pre_rows) >= 2 else False
+                post_dark = (float(post_rows.mean()) <= 0.20) if len(post_rows) >= 2 else False
                 pre_u = sunocc[pre_sl]
                 post_u = sunocc[post_sl]
                 same_pavement = True
                 if pre_u.sum() >= 6 and post_u.sum() >= 6:
                     pre_med_g = float(np.median(sb_gr[pre_sl][pre_u]))
                     post_med_g = float(np.median(sb_gr[post_sl][post_u]))
-                    bar_med_g = float(np.median(sb_gr[best_r, sunocc[best_r]])) if sunocc[best_r].any() else 0.0
-                    same_pavement = (abs(pre_med_g - post_med_g) <= 22.0) and (bar_med_g >= max(pre_med_g, post_med_g) + 22.0)
-                bar_thick_rows = int(np.sum(row_wh[max(0, best_r - 4) : min(len(sb_along), best_r + 5)] >= 0.25))
+                    sb_g3 = sb_gr[band_r, :].max(axis=0)
+                    paint_cols_sb = swh3[best_r] & sunocc[best_r]
+                    bar_med_g = float(np.median(sb_g3[paint_cols_sb])) if paint_cols_sb.any() else 0.0
+                    min_sb_jump = 13.0 if max(pre_med_g, post_med_g) >= 70.0 else 7.5
+                    strong_shadow_override = (float(row_wh[best_r]) >= 0.58 and bar_med_g >= max(pre_med_g, post_med_g) + 24.0)
+                    same_pavement = (abs(pre_med_g - post_med_g) <= 28.0 or strong_shadow_override) and (bar_med_g >= max(pre_med_g, post_med_g) + min_sb_jump)
+                bar_thick_rows = int(np.sum(row_wh_raw[max(0, best_r - 5) : min(len(sb_along), best_r + 6)] >= 0.24))
                 is_local_peak = (
                     0 < best_r < len(row_wh) - 1
                     and float(row_wh[best_r]) >= float(row_wh[best_r - 1])
                     and float(row_wh[best_r]) >= float(row_wh[best_r + 1])
                 )
-                if float(row_wh[best_r]) >= 0.52 and is_local_peak and both_halves and pre_dark and post_dark and same_pavement and 1 <= bar_thick_rows <= 5:
+                if float(row_wh[best_r]) >= 0.42 and yel_at_bar < 0.20 and is_local_peak and both_halves and pre_dark and post_dark and same_pavement and 1 <= bar_thick_rows <= 7:
                     d_sb = float(sb_along[best_r])
+                    if verified_xw_obs and d_sb < d_end + 4.10:
+                        d_sb = d_end + 4.10
                     is_oneway = str(getattr(seg, "oneway", "both") or "both").lower() not in ("both", "two-way", "")
-                    opp_across = np.arange(min(-1.5, t_right + 1.0), -0.5, 0.75, dtype=np.float64)
-                    opp_wh = 0.0
+                    # Check ONLY the FAR-LEFT outer departing lane near opposite curb (excludes left-turn pockets extending across centerline to -6 ft like 15_random!)
+                    t_opp_lo = min(-3.0, max(t_right, -wr) + 1.5)
+                    t_opp_hi = min(-5.0, t_opp_lo + 0.42 * max(10.0, (min(t_left, wl) - max(t_right, -wr))))
+                    opp_across = np.arange(t_opp_lo, max(t_opp_lo + 2.5, t_opp_hi), 0.75, dtype=np.float64)
                     opp_wh_crisp = 0.0
                     if len(opp_across) >= 4:
                         opp_al = np.array([d_sb - 0.5, d_sb, d_sb + 0.5], dtype=np.float64)
@@ -1594,23 +1661,23 @@ def extract_cell_markings_and_assets(
                         oc_o, or_o = tile.xy2229_to_px(ox_o.ravel(), oy_o.ravel())
                         ov_o = (oc_o >= 1) & (oc_o < tile.width - 1) & (or_o >= 1) & (or_o < tile.height - 1)
                         if ov_o.sum() >= 6:
-                            o_sub = _nearest_sample(subtle_stripe_2d, oc_o, or_o).reshape(3, len(opp_across)).max(axis=0)
-                            o_wh = _nearest_sample(pmasks["white"], oc_o, or_o).reshape(3, len(opp_across)).max(axis=0)
+                            o_wh_b = _nearest_sample(pmasks["white"], oc_o, or_o).reshape(3, len(opp_across))
+                            o_th = _nearest_sample(pmasks["tophat_gray"], oc_o, or_o).reshape(3, len(opp_across))
+                            o_be = _nearest_sample(pmasks["bright_excess"], oc_o, or_o).reshape(3, len(opp_across))
+                            o_gr = _nearest_sample(pmasks["gray"], oc_o, or_o).reshape(3, len(opp_across))
+                            o_crisp = (o_wh_b & (((o_gr >= 75.0) & (o_th >= 14.0) & (o_be >= 10.0)) | ((o_gr < 75.0) & (o_th >= 8.0) & (o_be >= 6.0)))).max(axis=0)
                             o_v = ov_o.reshape(3, len(opp_across)).any(axis=0)
-                            opp_wh = float(o_sub[o_v].mean()) if o_v.any() else 0.0
-                            opp_wh_crisp = float(o_wh[o_v].mean()) if o_v.any() else 0.0
-                    # On ANY two-way street (>= 28 ft), a real stop bar covers ONLY the approaching half (opposing departing half is bare asphalt)!
-                    # If crisp white paint ALSO spans the opposing half, it is a full-width crosswalk border rail (e.g., Burbank ladder outer rail!), NEVER a stop bar!
-                    is_crosswalk_line_disguised = (not is_oneway) and ((wl + wr) >= 28.0) and (
-                        (opp_wh_crisp >= 0.22) or ((not verified_xw_obs) and opp_wh >= 0.18) or (opp_wh >= 0.34)
-                    )
+                            opp_wh_crisp = float(o_crisp[o_v].mean()) if o_v.any() else 0.0
+                    # On ANY two-way street (>= 30 ft), a full-width crosswalk border rail spans ALL THE WAY to the far-left departing curb (opp_wh_crisp >= 0.36);
+                    # an approaching stop bar (even with a shifted left-turn pocket!) leaves the far-left departing lane bare asphalt!
+                    is_crosswalk_line_disguised = (not is_oneway) and ((wl + wr) >= 30.0) and (opp_wh_crisp >= 0.36)
                     if not is_crosswalk_line_disguised:
                         sb_state = "confirmed_present"
                         seg_had_int_marking.add(sid)
                         setback_ft = round(d_sb - d_end, 1) if verified_xw_obs else 0.0
                         seg_end_clear_ft[(sid, end_i)] = max(seg_end_clear_ft.get((sid, end_i), 0.0), d_sb + 0.3)
 
-                        full_width_bar = bool(opp_wh >= 0.32 and (is_oneway or (wl + wr) < 32.0))
+                        full_width_bar = bool(opp_wh_crisp >= 0.34 and (is_oneway or (wl + wr) < 32.0))
                         tl_sb, tr_sb, _, _ = _find_curb_hits(inode.x_2229 + d_sb * ux, inode.y_2229 + d_sb * uy, sb_nx, sb_ny, wl, wr)
                         t_curb_end = (tl_sb if tl_sb is not None else t_left) - 0.25
                         if full_width_bar and tr_sb is not None:
@@ -1713,13 +1780,14 @@ def extract_cell_markings_and_assets(
                     break
 
         # Trim ends strictly behind observed crosswalks / stop bars AND intersection cross-street curb projection!
+        # Non-intersection mid-block GIS splits (not in seg_default_trim) use 0.5 ft trim so M6a continuous lines stay joined!
         trim0 = max(
             seg_end_clear_ft.get((seg.segment_id, 0), 0.0),
-            seg_default_trim.get((seg.segment_id, 0), min(18.0, L * 0.15)),
+            seg_default_trim.get((seg.segment_id, 0), 0.5),
         )
         trim1 = max(
             seg_end_clear_ft.get((seg.segment_id, 1), 0.0),
-            seg_default_trim.get((seg.segment_id, 1), min(18.0, L * 0.15)),
+            seg_default_trim.get((seg.segment_id, 1), 0.5),
         )
         if L - trim0 - trim1 >= 16.0:
             n_st = max(8, min(90, int(round((L - trim0 - trim1) / 3.0))))
@@ -1865,14 +1933,14 @@ def extract_cell_markings_and_assets(
             return _batch_stripe_grid(lats_1d, mask_2d, dilate_cols=dilate_cols)[0]
 
         if n_st >= 6 and not has_median and total_w >= 24.0:
-            # Keep search tight around roadway midpoint (+/-9.0 ft on wide arterials, +/-7.5 ft otherwise) so warm curbs/gutter/cars NEVER pull double_yellow a full lane off center!
-            dy_half_span = 9.0 if total_w >= 54.0 else 7.5
-            lat_lo = max(-wr + 9.0, road_mid_off - dy_half_span)
-            lat_hi = min(wl - 9.0, road_mid_off + dy_half_span)
+            # Scan +/-8.0 ft on wide arterials (catches left-turn pockets while preserving M8e <= 6 ft alignment across intersections!) and +/-6.2 ft otherwise
+            dy_half_span = 8.0 if total_w >= 48.0 else 6.2
+            lat_lo = max(-wr + 8.5, road_mid_off - dy_half_span)
+            lat_hi = min(wl - 8.5, road_mid_off + dy_half_span)
             if lat_hi >= lat_lo:
                 y_lats = np.arange(lat_lo, lat_hi + 0.01, 0.75, dtype=np.float64)
                 y_duties = _batch_stripe_duties(y_lats, pmasks["yellow"], dilate_cols=2)
-                # Rank strictly by LOCAL thin-stripe yellow contrast (`tophat_yel` + `y_duties`), avoiding broad warm pavement/tree biases!
+                # Rank strictly by LOCAL thin-stripe yellow contrast (`tophat_yel` + `y_duties`) with mild centering prior
                 px_y = spine_xy[:, 0:1] + norm_xy[:, 0:1] * y_lats[None, :]
                 py_y = spine_xy[:, 1:2] + norm_xy[:, 1:2] * y_lats[None, :]
                 cs_y, rs_y = tile.xy2229_to_px(px_y.ravel(), py_y.ravel())
@@ -1886,22 +1954,26 @@ def extract_cell_markings_and_assets(
                     med_yidx = np.nan_to_num(np.nanmedian(yidx_arr, axis=0), nan=0.0)
                 base_yidx = float(np.median(med_yidx)) if len(med_yidx) else 0.0
                 dyel_prof = med_yidx - base_yidx
-                y_comb = y_duties * 18.0 + 1.4 * med_thy + 0.12 * np.maximum(0.0, dyel_prof)
+                center_pen = 0.25 * np.abs(y_lats - road_mid_off)
+                y_comb = y_duties * 18.0 + 1.4 * med_thy + 0.12 * np.maximum(0.0, dyel_prof) - center_pen
 
                 cand_idxs = [
                     int(i)
                     for i in np.argsort(y_comb)[::-1]
-                    if (y_duties[i] >= 0.06 or med_thy[i] >= 2.8 or dyel_prof[i] >= 8.0)
+                    if (y_duties[i] >= 0.05 or med_thy[i] >= 2.4 or dyel_prof[i] >= 7.0)
                 ]
                 top_lats: list[tuple[float, float]] = []
                 for ci in cand_idxs:
                     la = float(y_lats[ci])
                     if all(abs(la - prev_la) >= 2.5 for prev_la, _ in top_lats):
                         top_lats.append((la, float(y_comb[ci])))
-                        if len(top_lats) >= 5:
+                        if len(top_lats) >= 6:
                             break
                 if total_w >= 34.0:
-                    for seed_off in (road_mid_off, road_mid_off - 4.0, road_mid_off + 4.0):
+                    seeds = (road_mid_off, road_mid_off - 3.5, road_mid_off + 3.5)
+                    if total_w >= 48.0:
+                        seeds = seeds + (road_mid_off - 6.0, road_mid_off + 6.0)
+                    for seed_off in seeds:
                         if lat_lo <= seed_off <= lat_hi and all(abs(seed_off - prev_la) >= 2.5 for prev_la, _ in top_lats):
                             top_lats.append((float(seed_off), 1.0))
 
@@ -1916,7 +1988,7 @@ def extract_cell_markings_and_assets(
                         refined_lat = float(np.clip(refined_lat, lat_lo, lat_hi))
                         best_y = (h_c, t_c, refined_lat, sc_c)
 
-                if best_y[0] >= 3 and best_y[1] >= 4:
+                if best_y[0] >= 2 and best_y[1] >= 4:
                     final_lat = best_y[2]
                     final_coords = _offset_coords(final_lat)
                     if _line_is_clear_of_parcels_and_curbs(final_coords, min_len=18.0):
@@ -1929,15 +2001,17 @@ def extract_cell_markings_and_assets(
                         duty_f = _sample_stripe_duty(final_lat, 2.0, pmasks["yellow"])
                         ctl_ratio = (h_ctl / max(1, t_ctl)) if t_ctl >= 3 else 0.0
                         hit_ratio = h_f / max(1, t_f)
-                        # Paint-first V-A2 gate (keeps V-A2 high and prevents 1-lane-shifted yellow lines on raised-median streets!)
-                        min_frac = 0.45 if (seg.road_class in ("arterial", "collector") or total_w >= 38.0) else 0.55
+                        # Paint-first V-A2 gate (calibrated for faded/shaded arterials & collectors while rejecting neutral unstriped residential streets!)
+                        is_major_cls = seg.road_class in ("arterial", "collector") or total_w >= 38.0
+                        min_frac = 0.34 if is_major_cls else 0.48
+                        min_diff = 0.21 if is_major_cls else 0.26
                         if (
                             t_f >= 4
                             and h_f >= 3
                             and hit_ratio >= min_frac
-                            and ctl_ratio <= 0.28
-                            and (hit_ratio - ctl_ratio) >= 0.25
-                            and (duty_f >= 0.06 or h_f >= max(3, int(math.ceil(0.55 * t_f))))
+                            and ctl_ratio <= 0.24
+                            and (hit_ratio - ctl_ratio) >= min_diff
+                            and (duty_f >= 0.04 or h_f >= max(3, int(math.ceil(0.45 * t_f))))
                         ):
                             detected_any_marking = True
                             dy_emitted_lat = final_lat
@@ -1967,7 +2041,45 @@ def extract_cell_markings_and_assets(
                                     },
                                 )
                             )
-                        elif t_f >= 5 and h_f >= 3 and ctl_ratio < 0.25 and duty_f >= 0.10 and total_w < 36.0:
+                        elif (
+                            t_f >= 4
+                            and h_f >= 2
+                            and hit_ratio >= 0.20
+                            and ctl_ratio <= 0.16
+                            and (hit_ratio - ctl_ratio) >= 0.12
+                            and total_w >= 32.0
+                        ):
+                            # Aerial-observed weaker yellow candidate (shaded/faded leg): stored in markings_inferred with
+                            # dy_weak_candidate=True so marking_topology.py can promote ONLY when opposite leg is confirmed DY (M8f)!
+                            res.markings_inferred.append(
+                                _to_geojson_line(
+                                    final_coords,
+                                    {
+                                        "id": f"{seg.segment_id}_cl_cand",
+                                        "jurisdiction": jurisdiction,
+                                        "src": "lariac6_2020",
+                                        "img_date": tile.source_image_date,
+                                        "verification": "not_visible",
+                                        "basis": "aerial",
+                                        "kind": "double_yellow",
+                                        "marking_type": "double_yellow",
+                                        "pattern": "double_yellow",
+                                        "line_w": 4,
+                                        "segment_id": seg.segment_id,
+                                        "lateral_offset_ft": round(final_lat, 2),
+                                        "paint_duty_cycle": round(duty_f, 3),
+                                        "yellow_station_hits": f"{h_f}/{t_f}",
+                                        "yellow_hit_ratio": round(hit_ratio, 3),
+                                        "dy_weak_candidate": True,
+                                        "verification_state": "probable",
+                                        "visible_road_pct": vis["visible_road_pct"],
+                                        "source_image": tile.source_image,
+                                        "source_image_date": tile.source_image_date,
+                                        "grade": "imagery_derived",
+                                    },
+                                )
+                            )
+                        elif t_f >= 5 and h_f >= 3 and ctl_ratio < 0.22 and duty_f >= 0.10 and total_w < 36.0:
                             detected_any_marking = True
                             dy_emitted_lat = final_lat
                             res.markings.append(
@@ -2127,32 +2239,47 @@ def extract_cell_markings_and_assets(
                                 )
                             )
 
-        # 3c. White Vehicle Lane Lines — catches CA MUTCD broken white (12ft/36ft => 0.11..0.25 duty!) & solid turn-pocket lines
+        # 3c. White Vehicle Lane Lines — catches CA MUTCD broken white (12ft/36ft) & solid turn-pocket lines while
+        # strictly rejecting phantom residential lane lines on unstriped 2-lane local streets (sheet 11, 14 NW/SE, 18 alley, 20 N/S)!
         emitted_lane_lats: list[float] = []
-        if n_st >= 6 and total_w >= 32.0:
-            scan_lats = np.arange(-wr + 7.5, wl - 7.5 + 0.01, 0.75, dtype=np.float64)
+        is_oneway_seg = str(getattr(seg, "oneway", "both") or "both").lower() not in ("both", "two-way", "")
+        can_have_veh_lanes = (
+            (is_oneway_seg and total_w >= 24.0)
+            or (total_w >= 40.0)
+            or (dy_emitted_lat is not None and total_w >= 36.0)
+            or (has_median and total_w >= 36.0)
+        )
+        if n_st >= 6 and can_have_veh_lanes:
+            scan_lats = np.arange(-wr + 8.0, wl - 8.0 + 0.01, 0.75, dtype=np.float64)
             if len(scan_lats) >= 5:
                 duties, hit_mat, unocc_mat = _batch_stripe_grid(scan_lats, pmasks["thin_white"], dilate_cols=1)
                 step_st_ft = float((s_vals[-1] - s_vals[0]) / max(1, n_st - 1)) if n_st >= 2 else 3.0
+                is_local_narrow = (seg.road_class == "local") and (total_w < 44.0) and (not is_oneway_seg)
+                min_ll_duty = 0.24 if is_local_narrow else 0.12
                 peaks: list[tuple[float, float]] = []
                 for pi in range(1, len(scan_lats) - 1):
                     la = float(scan_lats[pi])
                     d_p = float(duties[pi])
-                    if d_p < 0.11 or d_p < duties[pi - 1] or d_p < duties[pi + 1]:
+                    if d_p < min_ll_duty or d_p < duties[pi - 1] or d_p < duties[pi + 1]:
                         continue
-                    if dy_emitted_lat is not None and abs(la - dy_emitted_lat) < 7.2:
+                    if dy_emitted_lat is not None and abs(la - dy_emitted_lat) < 7.8:
                         continue
                     if any(abs(la - bk_la) < 3.5 for bk_la in emitted_bike_lats):
                         continue
-                    if abs(la - road_mid_off) < 3.5 and dy_emitted_lat is None and not has_median:
+                    if abs(la - road_mid_off) < 3.8 and dy_emitted_lat is None and not has_median and not is_oneway_seg:
                         continue
-                    # For lower-duty broken lane lines (0.11..0.22), require strong transverse peak contrast
-                    # vs flanking lane interiors (+/- 2.25..3.75 ft) AND >= 2 crisp white dashes or >= 15 ft solid run!
-                    if d_p < 0.22:
-                        flank_l = float(duties[max(0, pi - 4) : max(1, pi - 2)].min()) if pi >= 3 else 0.0
-                        flank_r = float(duties[min(len(duties) - 1, pi + 3) : min(len(duties), pi + 5)].min()) if pi + 3 < len(duties) else 0.0
-                        if d_p < 1.85 * max(0.025, min(flank_l, flank_r)):
+                    # Enforce physical multi-lane half-width (>= 17.5 ft between centerline and curb on this side on two-way roads!)
+                    if not is_oneway_seg:
+                        side_half_w = (wl - ref_cl_lat) if la >= ref_cl_lat else (ref_cl_lat - (-wr))
+                        if side_half_w < 17.5:
                             continue
+                    # Enforce BOTH-flank transverse peak contrast (rejects one-sided concrete gutters / shadows / broad glare!)
+                    flank_l = float(duties[max(0, pi - 4) : max(1, pi - 2)].min()) if pi >= 3 else 0.0
+                    flank_r = float(duties[min(len(duties) - 1, pi + 3) : min(len(duties), pi + 5)].min()) if pi + 3 < len(duties) else 0.0
+                    req_ratio = 1.85 if d_p < 0.24 else 1.55
+                    if d_p < req_ratio * max(0.03, flank_l) or d_p < req_ratio * max(0.03, flank_r):
+                        continue
+                    if d_p < 0.24:
                         col_h = hit_mat[:, pi]
                         n_runs = 0
                         max_run_ft = 0.0
@@ -2172,6 +2299,20 @@ def extract_cell_markings_and_assets(
                             ri_k = rj_k
                         if n_runs < 2 and max_run_ft < 15.0:
                             continue
+                    # Verify crisp thin-stripe top-hat contrast directly along hit stations (rejects faint residential cracks/seams!)
+                    hit_rows = np.where(hit_mat[:, pi])[0]
+                    if len(hit_rows) >= 3:
+                        hx_p = spine_xy[hit_rows, 0] + la * norm_xy[hit_rows, 0]
+                        hy_p = spine_xy[hit_rows, 1] + la * norm_xy[hit_rows, 1]
+                        hcs, hrs = tile.xy2229_to_px(hx_p, hy_p)
+                        hv = (hcs >= 1) & (hcs < tile.width - 1) & (hrs >= 1) & (hrs < tile.height - 1)
+                        if hv.sum() >= 3:
+                            th_hits = _nearest_sample(pmasks["tophat_gray"], hcs[hv], hrs[hv])
+                            gr_hits = _nearest_sample(pmasks["gray"], hcs[hv], hrs[hv])
+                            med_gr_h = float(np.median(gr_hits))
+                            min_th_ll = 13.5 if med_gr_h >= 70.0 else 7.5
+                            if float(np.percentile(th_hits, 65)) < min_th_ll:
+                                continue
                     peaks.append((d_p, la))
                 peaks.sort(reverse=True)
                 for wh_duty, la in peaks:

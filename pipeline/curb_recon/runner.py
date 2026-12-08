@@ -154,7 +154,7 @@ def enrich_intersections_from_control_pmtiles(
 
     for nd in intersections:
         p_nd = Point(nd.x_2229, nd.y_2229)
-        hit_idxs = [int(i) for i in ctrl_tree.query(p_nd.buffer(78.0)) if ctrl_pts[int(i)].distance(p_nd) <= 78.0]
+        hit_idxs = [int(i) for i in ctrl_tree.query(p_nd.buffer(68.0)) if ctrl_pts[int(i)].distance(p_nd) <= 68.0]
 
         has_signal = nd.control_type in ("signal", "signalized")
         sig_src = nd.control_source
@@ -167,11 +167,11 @@ def enrich_intersections_from_control_pmtiles(
             pt_c = ctrl_pts[hi]
             d_nd = float(pt_c.distance(p_nd))
             if "signal" in ctl:
-                if d_nd <= 72.0:
+                if d_nd <= 65.0:
                     has_signal = True
                     sig_src = sig_src or src_nm
             elif "all-way stop" in ctl or "all_way_stop" in ctl:
-                if d_nd <= 55.0:
+                if d_nd <= 50.0:
                     has_awsc = True
                     awsc_src = awsc_src or src_nm
             elif ctl in ("stop", "two-way stop", "yield"):
@@ -205,7 +205,7 @@ def enrich_intersections_from_control_pmtiles(
                     continue
                 if arm_segs:
                     best_sid = None
-                    best_d = 38.0
+                    best_d = 32.0
                     for sid, seg in arm_segs:
                         ds = float(seg.geom_2229.distance(pt_c))
                         if ds < best_d:

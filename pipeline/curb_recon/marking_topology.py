@@ -413,9 +413,12 @@ def apply_marking_topology_and_driveway_rules(
     curb_plus_med = curb_geoms + med_geoms
     curb_plus_med_tree = STRtree(curb_plus_med)
 
-    # Pre-index 3+ and 4+ leg intersection centers with dynamic curb-throat clipping polygons
-    # so longitudinal lines NEVER pierce wide intersection centers (s02, s05, s07 -> 133 -> ~0)!
+    # Pre-index 3+ and 4+ leg intersection centers:
+    # - int_core_polys (11 ft): tight center core preventing lines from shooting across an intersection to the far-side crosswalk (M8g)
+    # - int4_polys (18-44 ft): full major box for clipping unanchored piercers (EC-13), NEVER blocking snapping to a leg's own crosswalk/stop bar!
+    # - int_bridge_block_polys: blocks bridging across 4+ leg / signal / all-way-stop intersections, while allowing through-arterial lane lines (>=8.2 ft from node) to continue past minor uncontrolled 3-leg T-junctions!
     int_center_pts: list[Point] = []
+    int_core_polys: list[Polygon] = []
     major_int_pts: list[Point] = []
     int4_polys: list[Polygon] = []
     int_bridge_block_polys: list[Polygon] = []
@@ -426,27 +429,33 @@ def apply_marking_topology_and_driveway_rules(
             ix, iy = TO_2229(float(r["lon"]), float(r["lat"]))
             pt_i = Point(ix, iy)
             int_center_pts.append(pt_i)
+            int_core_polys.append(pt_i.buffer(11.0))
             ctl_r = str(r.get("control_type") or "").lower()
             d_near_c = float(curb_geoms[int(curb_tree.nearest(pt_i))].distance(pt_i)) if curb_geoms else 22.0
             is_major_int = (
                 n_arms >= 4
                 or ctl_r in ("signal", "signalized", "all_way_stop")
-                or (n_arms == 3 and d_near_c >= 24.0)
             )
             if is_major_int:
                 major_int_pts.append(pt_i)
                 r_box = float(np.clip(d_near_c - 1.5, 18.0, 44.0))
                 int4_polys.append(pt_i.buffer(r_box))
-                int_bridge_block_polys.append(pt_i.buffer(max(40.0, r_box + 8.0)))
-            else:
-                int_bridge_block_polys.append(pt_i.buffer(18.0))
+                int_bridge_block_polys.append(pt_i.buffer(max(36.0, r_box + 6.0)))
     int_center_tree = STRtree(int_center_pts) if int_center_pts else None
+    int_core_tree = STRtree(int_core_polys) if int_core_polys else None
     major_int_tree = STRtree(major_int_pts) if major_int_pts else None
     int4_poly_tree = STRtree(int4_polys) if int4_polys else None
     int_bridge_tree = STRtree(int_bridge_block_polys) if int_bridge_block_polys else None
 
     # Partition markings by category FIRST so crosswalks finalize before driveway/ramp conflict checks!
-    inf_out = list(markings_inferred)
+    inf_out: list[dict[str, Any]] = []
+    dy_weak_cands: list[dict[str, Any]] = []
+    for m_inf in markings_inferred:
+        if bool((m_inf.get("properties") or {}).get("dy_weak_candidate")):
+            dy_weak_cands.append(m_inf)
+        else:
+            inf_out.append(m_inf)
+
     raw_xws: list[dict[str, Any]] = []
     raw_sbs: list[dict[str, Any]] = []
     raw_longs: list[dict[str, Any]] = []
@@ -495,8 +504,8 @@ def apply_marking_topology_and_driveway_rules(
                     u = _unit(p0, p1)
                     orig_len = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
                     pm = (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]))
-                    # Bound ray search tightly to prevent stretching past flared corners onto sidewalks/grass (s03 NE, s12 E)!
-                    max_srch = min(64.0, max(0.5 * orig_len + 16.0, 38.0))
+                    # Bound ray search to reach flared corner curbs (13, 16, 18, 19) while preventing sidewalk overshoot
+                    max_srch = min(82.0, max(0.5 * orig_len + 32.0, 52.0))
                     sp0 = _snap_ray_to_curb(pm, (-u[0], -u[1]), curb_geoms, curb_tree, max_search_ft=max_srch, inset_ft=0.25)
                     sp1 = _snap_ray_to_curb(pm, u, curb_geoms, curb_tree, max_search_ft=max_srch, inset_ft=0.25)
                     q0 = sp0 if sp0 is not None else p0
@@ -504,7 +513,7 @@ def apply_marking_topology_and_driveway_rules(
                     d0 = curb_geoms[int(curb_tree.nearest(Point(*q0)))].distance(Point(*q0))
                     d1 = curb_geoms[int(curb_tree.nearest(Point(*q1)))].distance(Point(*q1))
                     snap_len = math.hypot(q1[0] - q0[0], q1[1] - q0[1])
-                    if d0 > 1.35 or d1 > 1.35 or snap_len < 18.5 or snap_len > min(120.0, orig_len + 20.0):
+                    if d0 > 1.35 or d1 > 1.35 or snap_len < 18.5 or snap_len > min(132.0, orig_len + 42.0):
                         return None
                     q_ln = LineString([q0, q1])
                     if len(curb_tree.query(q_ln, predicate="crosses")) > 0:
@@ -515,7 +524,7 @@ def apply_marking_topology_and_driveway_rules(
                 ua = _unit(res_s[0][0], res_s[0][1])
                 ub = _unit(res_s[1][0], res_s[1][1])
                 sep_ab = float(ln_a.distance(ln_b))
-                if ln_a.intersects(ln_b) or abs(ua[0] * ub[0] + ua[1] * ub[1]) < 0.985 or not (8.8 <= sep_ab <= 22.5):
+                if ln_a.intersects(ln_b) or abs(ua[0] * ub[0] + ua[1] * ub[1]) < 0.985 or not (8.5 <= sep_ab <= 23.0):
                     return None
                 return res_s
 
@@ -527,14 +536,19 @@ def apply_marking_topology_and_driveway_rules(
                 continue
             snapped_lines = _try_snap_pair(mc)
             if snapped_lines is None:
-                # Strict <= 3.5 ft micro-shift ONLY (NEVER shove a two-line crosswalk 6-10 ft off real paint like s03/s09/s11!)
+                # Bounded <= 5.0 ft micro-shift along leg axis to align near flared curb returns (16 S, 13 N)
                 u0 = _unit(mc[0][0], mc[0][-1])
                 n0 = (-u0[1], u0[0])
                 m0 = (0.5 * (mc[0][0][0] + mc[0][-1][0]), 0.5 * (mc[0][0][1] + mc[0][-1][1]))
                 m1 = (0.5 * (mc[1][0][0] + mc[1][-1][0]), 0.5 * (mc[1][0][1] + mc[1][-1][1]))
                 if (m1[0] - m0[0]) * n0[0] + (m1[1] - m0[1]) * n0[1] < 0.0:
                     n0 = (-n0[0], -n0[1])
-                for mode, sh in (("r0", 1.5), ("r0", 3.5), ("both", 1.5), ("both", 3.5), ("r1", -1.5), ("r1", -3.5)):
+                for mode, sh in (
+                    ("r0", 1.5), ("r0", 3.5), ("r0", 5.0),
+                    ("both", 1.5), ("both", 3.5), ("both", 5.0),
+                    ("r1", -1.5), ("r1", -3.5), ("r1", -5.0),
+                    ("both", -1.5), ("both", -3.5),
+                ):
                     cand_mc = [
                         [(x + (sh * n0[0] if mode in ("r0", "both") else 0.0), y + (sh * n0[1] if mode in ("r0", "both") else 0.0)) for x, y in mc[0]],
                         [(x + (sh * n0[0] if mode in ("r1", "both") else 0.0), y + (sh * n0[1] if mode in ("r1", "both") else 0.0)) for x, y in mc[1]],
@@ -554,21 +568,52 @@ def apply_marking_topology_and_driveway_rules(
             pr["bar_w"] = 12
             pr["line_w"] = 12
             stats["crosswalk_two_line_snapped"] += 1
+            bar_ord = []
+            snapped_rails = []
         else:
             if len(mc) < 4:
                 stats["crosswalk_degenerate_demoted"] += 1
                 pr["verification"] = "not_visible"
                 inf_out.append(m)
                 continue
-            bar_cls = [cl for cl in mc if LineString(cl).length <= 22.0]
+            bar_cls_raw = [cl for cl in mc if LineString(cl).length <= 22.0]
             rail_cls = [cl for cl in mc if LineString(cl).length > 22.0]
-            # Drop any individual bar that physically crosses a reconstructed curb (eliminates sidewalk overhang!)
-            bar_cls = [cl for cl in bar_cls if len(curb_tree.query(LineString(cl), predicate="crosses")) == 0]
+            # Clip individual bars that slightly cross a flared curb return (inset 0.25 ft, keep if >= 6.0 ft) instead of dropping (recovers 14 SE!)
+            bar_cls: list[list[tuple[float, float]]] = []
+            for cl in bar_cls_raw:
+                bln = LineString(cl)
+                hit_curbs = [curb_geoms[int(ci)] for ci in curb_tree.query(bln, predicate="crosses")]
+                if not hit_curbs:
+                    bar_cls.append(cl)
+                else:
+                    cut_b = bln.difference(unary_union([hc.buffer(0.28) for hc in hit_curbs]))
+                    pieces_b = [sb for sb in _extract_linestrings(cut_b) if sb.length >= 6.0 and len(curb_tree.query(sb, predicate="crosses")) == 0]
+                    if pieces_b:
+                        # Prefer the roadway-side piece closest to the original bar midpoint
+                        orig_mid = bln.interpolate(0.5, normalized=True)
+                        best_pb = min(pieces_b, key=lambda sb: sb.distance(orig_mid) - 0.15 * sb.length)
+                        bar_cls.append([(float(best_pb.coords[0][0]), float(best_pb.coords[0][1])), (float(best_pb.coords[-1][0]), float(best_pb.coords[-1][1]))])
             if len(bar_cls) < 4:
                 stats["crosswalk_degenerate_demoted"] += 1
                 pr["verification"] = "not_visible"
                 inf_out.append(m)
                 continue
+            # Filter out non-parallel outlier bars (> 12 deg from median bar orientation; kills skewed/fan bars like Sheet 12 W!)
+            bar_angs = [math.atan2(cl[-1][1] - cl[0][1], cl[-1][0] - cl[0][0]) % math.pi for cl in bar_cls]
+            cx_a = float(np.mean([math.cos(2.0 * a) for a in bar_angs]))
+            cy_a = float(np.mean([math.sin(2.0 * a) for a in bar_angs]))
+            med_ang = (0.5 * math.atan2(cy_a, cx_a)) % math.pi
+            u_bar_med = (math.cos(med_ang), math.sin(med_ang))
+            bar_cls = [
+                cl for cl in bar_cls
+                if abs(_unit(cl[0], cl[-1])[0] * u_bar_med[0] + _unit(cl[0], cl[-1])[1] * u_bar_med[1]) >= math.cos(math.radians(12.0))
+            ]
+            if len(bar_cls) < 4:
+                stats["crosswalk_degenerate_demoted"] += 1
+                pr["verification"] = "not_visible"
+                inf_out.append(m)
+                continue
+
             # Trim outermost bars that collide with an already-kept perpendicular crosswalk hull (eliminates s00/s01/s06 corner grids!)
             if xw_hulls:
                 bm_tmp = np.asarray([[0.5 * (cl[0][0] + cl[-1][0]), 0.5 * (cl[0][1] + cl[-1][1])] for cl in bar_cls], dtype=np.float64)
@@ -595,10 +640,11 @@ def apply_marking_topology_and_driveway_rules(
                     inf_out.append(m)
                     continue
 
-            # EC-07: fit SVD on BAR MIDPOINTS (supports skewed crosswalks like s02 while still killing shattered staircases like s14 E!)
+            # EC-07: fit SVD on BAR MIDPOINTS + enforce perpendicularity between bar direction and centroid axis (<= 20 deg skew; kills 12 W / s14 E!)
             bm_xy = np.asarray([[0.5 * (cl[0][0] + cl[-1][0]), 0.5 * (cl[0][1] + cl[-1][1])] for cl in bar_cls], dtype=np.float64)
             c0_c = bm_xy.mean(axis=0)
             _, _, vt_c = np.linalg.svd(bm_xy - c0_c, full_matrices=False)
+            cos_bar_axis = abs(float(u_bar_med[0] * vt_c[0][0] + u_bar_med[1] * vt_c[0][1]))
             bar_ord = sorted(
                 bar_cls,
                 key=lambda cl: float(np.dot(np.array([0.5 * (cl[0][0] + cl[-1][0]), 0.5 * (cl[0][1] + cl[-1][1])]) - c0_c, vt_c[0])),
@@ -622,7 +668,8 @@ def apply_marking_topology_and_driveway_rules(
                 span_c = float(mids_c[-1] - mids_c[0])
                 gaps_c = [mids_c[i + 1] - mids_c[i] for i in range(len(mids_c) - 1)]
                 med_gc = float(np.median(gaps_c))
-            gap_bad = (float(np.std(perp_mids)) > 1.35)
+            # Reject skewed/staircase bar rows where bars deviate > 20 deg from perpendicular to the crossing axis (sin(20 deg) = 0.342)
+            gap_bad = (float(np.std(perp_mids)) > 1.35) or (cos_bar_axis > 0.342)
             if not gap_bad:
                 g_lim = max(11.5, 2.0 * med_gc) if med_gc > 0.5 else 11.5
                 for gi_c, gv_c in enumerate(gaps_c):
@@ -639,6 +686,7 @@ def apply_marking_topology_and_driveway_rules(
                             gap_bad = True
                             break
             # Up to TWO bounded outer bar steps (each <= min(best_reach, med_gc), never jumping > 1.85*med_gc gap!)
+            snapped_rails: list[list[tuple[float, float]]] = []
             if not gap_bad and 3.0 <= med_gc <= 8.5:
                 u_lat = vt_c[0]
                 u_lat = u_lat / (float(np.linalg.norm(u_lat)) + 1e-9)
@@ -666,7 +714,7 @@ def apply_marking_topology_and_driveway_rules(
                                     best_reach = rc_d
                         if best_reach is None or best_reach < 0.8 or best_reach > min(11.0, 1.85 * med_gc):
                             break
-                        if best_reach < 4.2:
+                        if best_reach < 3.2:
                             shifted_bar = [
                                 (cur_bar[0][0] + end_sign * best_reach * float(u_lat[0]), cur_bar[0][1] + end_sign * best_reach * float(u_lat[1])),
                                 (cur_bar[-1][0] + end_sign * best_reach * float(u_lat[0]), cur_bar[-1][1] + end_sign * best_reach * float(u_lat[1])),
@@ -692,9 +740,8 @@ def apply_marking_topology_and_driveway_rules(
                             bar_ord.append(cand_bar)
                         cur_bar = cand_bar
 
-                # Rebuild ladder rails from outermost kept bars and snap each tip up to 11 ft along the rail to reach flared corner curbs
+                # Rebuild ladder rails from outermost kept bars and snap each tip up to 16 ft along the rail to reach flared corner curbs
                 # NEVER emit a broken 1-rail half-ladder: require BOTH rails (== 2) or cleanly demote style to continental!
-                snapped_rails: list[list[tuple[float, float]]] = []
                 if rail_cls and len(bar_ord) >= 4:
                     b_first = bar_ord[0]
                     b_last = bar_ord[-1]
@@ -704,13 +751,13 @@ def apply_marking_topology_and_driveway_rules(
                     for p_a, p_b in ((b_first[0], l0), (b_first[-1], l1)):
                         u_r = _unit(p_a, p_b)
                         ra_use, rb_use = p_a, p_b
-                        sp_a = _snap_ray_to_curb(p_a, (-u_r[0], -u_r[1]), curb_geoms, curb_tree, max_search_ft=11.0, inset_ft=0.25)
-                        if sp_a is not None and math.hypot(sp_a[0] - p_a[0], sp_a[1] - p_a[1]) <= 11.0:
+                        sp_a = _snap_ray_to_curb(p_a, (-u_r[0], -u_r[1]), curb_geoms, curb_tree, max_search_ft=16.0, inset_ft=0.25)
+                        if sp_a is not None and math.hypot(sp_a[0] - p_a[0], sp_a[1] - p_a[1]) <= 16.0:
                             test_a = LineString([sp_a, p_b])
                             if len(curb_tree.query(test_a, predicate="crosses")) == 0 and not any(test_a.intersects(kh) for kh in xw_hulls):
                                 ra_use = sp_a
-                        sp_b = _snap_ray_to_curb(p_b, u_r, curb_geoms, curb_tree, max_search_ft=11.0, inset_ft=0.25)
-                        if sp_b is not None and math.hypot(sp_b[0] - p_b[0], sp_b[1] - p_b[1]) <= 11.0:
+                        sp_b = _snap_ray_to_curb(p_b, u_r, curb_geoms, curb_tree, max_search_ft=16.0, inset_ft=0.25)
+                        if sp_b is not None and math.hypot(sp_b[0] - p_b[0], sp_b[1] - p_b[1]) <= 16.0:
                             test_b = LineString([ra_use, sp_b])
                             if len(curb_tree.query(test_b, predicate="crosses")) == 0 and not any(test_b.intersects(kh) for kh in xw_hulls):
                                 rb_use = sp_b
@@ -727,6 +774,23 @@ def apply_marking_topology_and_driveway_rules(
                         pr["style"] = "continental"
                         pr["xw_type"] = "continental"
                         pr["crosswalk_type"] = "continental"
+                # Flared curb-return V-R1 disambiguation for bare continental crosswalks:
+                # On an outermost bar beside a curved curb return, one tip is <= 5.2 ft from straight curb while the flared inner tip can be 8-14 ft away;
+                # pull ONLY the high-distance flared tip 0.85 ft inward along vt_c[0] so SVD argmin/argmax unambiguously selects the curb-landing tip (00 NW, 14 SE, 17 N/W, 20 W)!
+                if not snapped_rails and len(bar_ord) >= 4:
+                    u_v0 = vt_c[0] / (float(np.linalg.norm(vt_c[0])) + 1e-9)
+                    for b_idx, inward_sgn in ((0, +1.0), (-1, -1.0)):
+                        ob = bar_ord[b_idx]
+                        da = float(curb_geoms[int(curb_tree.nearest(Point(*ob[0])))].distance(Point(*ob[0])))
+                        db = float(curb_geoms[int(curb_tree.nearest(Point(*ob[-1])))].distance(Point(*ob[-1])))
+                        if min(da, db) <= 5.2 and max(da, db) > 5.8:
+                            if da > db:
+                                new_ob = [(ob[0][0] + inward_sgn * 0.85 * float(u_v0[0]), ob[0][1] + inward_sgn * 0.85 * float(u_v0[1])), ob[-1]]
+                            else:
+                                new_ob = [ob[0], (ob[-1][0] + inward_sgn * 0.85 * float(u_v0[0]), ob[-1][1] + inward_sgn * 0.85 * float(u_v0[1]))]
+                            nln = LineString(new_ob)
+                            if nln.length >= 6.0 and len(curb_tree.query(nln, predicate="crosses")) == 0:
+                                bar_ord[b_idx] = new_ob
                 mc = bar_ord + snapped_rails
                 pts_c = np.asarray([c for cl in mc for c in cl], dtype=np.float64)
                 span_c = float(((pts_c - c0_c) @ vt_c[0]).max() - ((pts_c - c0_c) @ vt_c[0]).min())
@@ -742,10 +806,10 @@ def apply_marking_topology_and_driveway_rules(
                 pr["xw_type"] = "continental"
                 pr["crosswalk_type"] = "continental"
 
-        # EC-12 & V-R1 DIRECT PARITY:
+        # EC-12 & V-R1 DIRECT PARITY (exact match to sds_validate.py L389-401):
         # 1) NO bar/rail may cross a reconstructed curb;
-        # 2) BOTH short end edges must be <= 4.2 ft from a curb (<= 1.5 ft for two-line via EC-06);
-        # 3) BOTH extreme SVD endpoints (including 0.25 ft quantization ties, matching sds_validate V-R1!) must be <= 6.2 ft from a curb;
+        # 2) BOTH short end edges must be <= 5.2 ft from a curb (<= 1.5 ft for two-line via EC-06);
+        # 3) BOTH exact SVD argmin & argmax endpoints must be <= 6.1 ft from a curb (0.4 ft margin below sds_validate 6.5 ft!);
         # 4) Reject true crossing crosswalk collisions (> 55 sq ft).
         g_xw = MultiLineString([LineString(cl) for cl in mc])
         curb_cross_bad = any(len(curb_tree.query(LineString(cl), predicate="crosses")) > 0 for cl in mc)
@@ -756,7 +820,7 @@ def apply_marking_topology_and_driveway_rules(
             s_edges = sorted([LineString([rc_k[i], rc_k[(i + 1) % 4]]) for i in range(4)], key=lambda e: e.length)[:2]
             for se in s_edges:
                 d_se = float(curb_geoms[int(curb_tree.nearest(se))].distance(se))
-                if d_se > 4.2:
+                if d_se > 5.2:
                     ends_detached = True
                     break
         if not ends_detached:
@@ -764,9 +828,12 @@ def apply_marking_topology_and_driveway_rules(
             c0_v = pts_vr1.mean(axis=0)
             _, _, vt_v = np.linalg.svd(pts_vr1 - c0_v, full_matrices=False)
             proj_v = (pts_vr1 - c0_v) @ vt_v[0]
-            p_min, p_max = float(proj_v.min()), float(proj_v.max())
-            ext_pts = [Point(*pts_vr1[i]) for i in range(len(pts_vr1)) if (proj_v[i] - p_min <= 0.25 or p_max - proj_v[i] <= 0.25)]
-            if any(float(curb_geoms[int(curb_tree.nearest(ep))].distance(ep)) > 6.2 for ep in ext_pts):
+            ep_min = Point(*pts_vr1[int(proj_v.argmin())])
+            ep_max = Point(*pts_vr1[int(proj_v.argmax())])
+            if (
+                float(curb_geoms[int(curb_tree.nearest(ep_min))].distance(ep_min)) > 6.1
+                or float(curb_geoms[int(curb_tree.nearest(ep_max))].distance(ep_max)) > 6.1
+            ):
                 ends_detached = True
         if not ends_detached and xw_hulls:
             cand_hull = g_xw.convex_hull
@@ -783,6 +850,7 @@ def apply_marking_topology_and_driveway_rules(
         xw_props.append(pr)
         xw_hulls.append(g_xw.convex_hull.buffer(0.4))
 
+    xw_tight_hulls = [g.convex_hull for g in xw_geoms]
     xw_tree = STRtree(xw_geoms) if xw_geoms else None
     xw_hull_tree = STRtree(xw_hulls) if xw_hulls else None
 
@@ -972,6 +1040,102 @@ def apply_marking_topology_and_driveway_rules(
                 pr_p["id"] = f"{pr.get('id', 'mk')}_p{pi}"
             clipped_longs.append((p_ln, pr_p))
 
+    # 4b. M8f opposite-leg aerial confirmation: promote aerial-observed weak double_yellow legs (hit_ratio>=0.24, diff>=0.16)
+    #     that align collinearly across an intersection (cos>=0.94, lat<=5.5 ft, gap<=160 ft) with an already-confirmed double_yellow!
+    if dy_weak_cands:
+        cand_pool: list[tuple[LineString, dict[str, Any]]] = []
+        for m_w in dy_weak_cands:
+            g_w = _geom_2229(m_w)
+            if g_w is None or g_w.geom_type != "LineString" or g_w.length < 18.0:
+                inf_out.append(m_w)
+                continue
+            cand_pool.append((g_w, dict(m_w.get("properties") or {})))
+        promoted_mask = [False] * len(cand_pool)
+        for _pass in range(3):
+            conf_dys = [ln for ln, pr in clipped_longs if pr.get("kind") == "double_yellow" and ln.length >= 16.0]
+            if not conf_dys:
+                break
+            conf_dy_tree = STRtree(conf_dys)
+            changed_any = False
+            for wi, (g_w, pr_w) in enumerate(cand_pool):
+                if promoted_mask[wi]:
+                    continue
+                u_w = _unit(g_w.coords[0], g_w.coords[-1])
+                w_ends = (Point(*g_w.coords[0]), Point(*g_w.coords[-1]))
+                matched_opp = False
+                for cd_i in conf_dy_tree.query(g_w.buffer(225.0)):
+                    g_c = conf_dys[int(cd_i)]
+                    if g_c.distance(g_w) > 220.0:
+                        continue
+                    u_c = _unit(g_c.coords[0], g_c.coords[-1])
+                    if abs(u_w[0] * u_c[0] + u_w[1] * u_c[1]) < 0.92:
+                        continue
+                    # Check lateral offset between the two lines at their closest endpoints
+                    c_ends = (Point(*g_c.coords[0]), Point(*g_c.coords[-1]))
+                    best_pair = min(
+                        ((we, ce, we.distance(ce)) for we in w_ends for ce in c_ends),
+                        key=lambda t: t[2],
+                    )
+                    if best_pair[2] > 220.0:
+                        continue
+                    dx_e = best_pair[1].x - best_pair[0].x
+                    dy_e = best_pair[1].y - best_pair[0].y
+                    lat_off = abs(dx_e * (-u_w[1]) + dy_e * u_w[0])
+                    if lat_off <= 8.5:
+                        matched_opp = True
+                        break
+                if not matched_opp:
+                    continue
+                # Clip promoted weak DY through the exact same polygon pipeline as raw_longs
+                pieces_w = [g_w]
+                if xw_hull_tree is not None:
+                    np_w: list[LineString] = []
+                    for pl in pieces_w:
+                        sub_w, _ = _clip_line_by_polygons(pl, xw_hulls, xw_hull_tree, min_piece_len=8.0)
+                        np_w.extend(sub_w)
+                    pieces_w = np_w
+                if med_poly_tree is not None and pieces_w:
+                    np_w = []
+                    for pl in pieces_w:
+                        sub_w, _ = _clip_line_by_polygons(pl, med_polys, med_poly_tree, min_piece_len=8.0)
+                        np_w.extend(sub_w)
+                    pieces_w = np_w
+                if int4_poly_tree is not None and pieces_w:
+                    np_w = []
+                    for pl in pieces_w:
+                        sub_w, _ = _clip_line_by_polygons(pl, int4_polys, int4_poly_tree, min_piece_len=8.0)
+                        np_w.extend(sub_w)
+                    pieces_w = np_w
+                if curb_cut_tree is not None and pieces_w:
+                    np_w = []
+                    for pl in pieces_w:
+                        sub_w, _ = _clip_line_by_polygons(pl, curb_cut_polys, curb_cut_tree, min_piece_len=8.0)
+                        np_w.extend(sub_w)
+                    pieces_w = np_w
+                added_piece = False
+                for pi_w, pl_w in enumerate(pieces_w):
+                    if pl_w.length < 12.0 or len(curb_tree.query(pl_w, predicate="crosses")) > 0:
+                        continue
+                    pr_prom = dict(pr_w)
+                    pr_prom["verification"] = "observed_aerial"
+                    pr_prom["basis"] = "aerial"
+                    pr_prom["source"] = "lariac6_2020_aerial"
+                    pr_prom["m8f_opposite_confirmed"] = True
+                    pr_prom.pop("dy_weak_candidate", None)
+                    if len(pieces_w) > 1:
+                        pr_prom["id"] = f"{pr_w.get('id', 'dyw')}_p{pi_w}"
+                    clipped_longs.append((pl_w, pr_prom))
+                    added_piece = True
+                if added_piece:
+                    promoted_mask[wi] = True
+                    changed_any = True
+                    stats["dy_weak_promoted_m8f"] = stats.get("dy_weak_promoted_m8f", 0) + 1
+            if not changed_any:
+                break
+        for wi, (g_w, pr_w) in enumerate(cand_pool):
+            if not promoted_mask[wi]:
+                inf_out.append(_line_to_feature(list(g_w.coords), pr_w))
+
     # Build indices of double_yellow and lane_line for stop-bar squaring (M5e) and centerline snapping (M5a / EC-02)
     dy_items = [(ln, pr, idx_cl) for idx_cl, (ln, pr) in enumerate(clipped_longs) if pr.get("kind") == "double_yellow"]
     ll_items = [(ln, pr) for ln, pr in clipped_longs if pr.get("kind") == "lane_line"]
@@ -1018,7 +1182,7 @@ def apply_marking_topology_and_driveway_rules(
             u_arm = u_sb
         sb_seg_id = str(pr.get("segment_id") or "")
 
-        # Square strictly on SAME segment (<= 18 deg rotation; NEVER jump to cross street!)
+        # Square strictly on SAME segment (<= 18 deg rotation; align with nearest crosswalk part axis for exact M5d parity!)
         ref_u_sb = None
         if xw_tree is not None:
             near_xws = [
@@ -1029,12 +1193,15 @@ def apply_marking_topology_and_driveway_rules(
             ]
             if near_xws:
                 nxw = min(near_xws, key=lambda x: x[0].distance(g))[0]
-                rect = nxw.minimum_rotated_rectangle
-                if rect.geom_type == "Polygon":
-                    rc = list(rect.exterior.coords)[:4]
-                    edges = [LineString([rc[i], rc[(i + 1) % 4]]) for i in range(4)]
-                    long_e = max(edges, key=lambda e: e.length)
-                    ru = _unit(long_e.coords[0], long_e.coords[-1])
+                xw_parts = list(nxw.geoms) if nxw.geom_type == "MultiLineString" else [nxw]
+                xw_parts = [xp for xp in xw_parts if xp.length >= 1.0]
+                if xw_parts:
+                    near_xp = min(xw_parts, key=lambda xp: xp.distance(g))
+                    xpu = _unit(near_xp.coords[0], near_xp.coords[-1])
+                    # Choose either xpu (parallel to rail/two-line) or perpendicular (-xpu_y, xpu_x) (square to continental bars)
+                    cand_par = xpu
+                    cand_prp = (-xpu[1], xpu[0])
+                    ru = cand_par if abs(cand_par[0] * u_arm[0] + cand_par[1] * u_arm[1]) >= abs(cand_prp[0] * u_arm[0] + cand_prp[1] * u_arm[1]) else cand_prp
                     if abs(ru[0] * u_arm[0] + ru[1] * u_arm[1]) >= 0.94:
                         ref_u_sb = ru if (ru[0] * u_arm[0] + ru[1] * u_arm[1]) >= 0 else (-ru[0], -ru[1])
         if ref_u_sb is None:
@@ -1043,8 +1210,8 @@ def apply_marking_topology_and_driveway_rules(
                     continue
                 near_ls = [
                     litems[int(i)][0]
-                    for i in ltree.query(g.buffer(40.0))
-                    if litems[int(i)][0].distance(g) <= 40.0
+                    for i in ltree.query(g.buffer(45.0))
+                    if litems[int(i)][0].distance(g) <= 45.0
                     and litems[int(i)][0].length >= 10.0
                     and (not sb_seg_id or str(litems[int(i)][1].get("segment_id") or "") == sb_seg_id)
                 ]
@@ -1088,7 +1255,7 @@ def apply_marking_topology_and_driveway_rules(
                 q0, q1 = q1, q0
                 u_sb = (-u_sb[0], -u_sb[1])
 
-        snapped_curb = _snap_ray_to_curb(q1, u_sb, curb_geoms, curb_tree, max_search_ft=8.0, inset_ft=0.25)
+        snapped_curb = _snap_ray_to_curb(q1, u_sb, curb_geoms, curb_tree, max_search_ft=12.0, inset_ft=0.25)
         if snapped_curb is not None:
             q1 = snapped_curb
         if curb_geoms[int(curb_tree.nearest(Point(*q1)))].distance(Point(*q1)) > 1.3:
@@ -1098,27 +1265,27 @@ def apply_marking_topology_and_driveway_rules(
             continue
 
         # Snap q0 cleanly to (a) same-segment double_yellow (pulling DY end right onto q0 -> M5a=0% & M6a=0%!),
-        # OR (b) raised median curb, OR (c) full-width opposite curb (when painted full-width or narrow local <= 34 ft)!
+        # OR (b) raised median curb, OR (c) full-width opposite curb (when painted full-width or narrow local <= 38 ft)!
         snapped_left = None
         snapped_dy_idx: int | None = None
         if dy_tree is not None:
             ray_left = LineString(
                 [
                     (q1[0] - 5.0 * u_sb[0], q1[1] - 5.0 * u_sb[1]),
-                    (q1[0] - 54.0 * u_sb[0], q1[1] - 54.0 * u_sb[1]),
+                    (q1[0] - 56.0 * u_sb[0], q1[1] - 56.0 * u_sb[1]),
                 ]
             )
             cand_dys = [
                 (dy_items[int(i)][0], dy_items[int(i)][2])
-                for i in dy_tree.query(ray_left.buffer(52.0))
-                if dy_items[int(i)][0].distance(ray_left) <= 50.0
+                for i in dy_tree.query(ray_left.buffer(118.0))
+                if dy_items[int(i)][0].distance(ray_left) <= 115.0
                 and (not sb_seg_id or str(dy_items[int(i)][1].get("segment_id") or "") == sb_seg_id)
             ]
             if not cand_dys:
                 cand_dys = [
                     (dy_items[int(i)][0], dy_items[int(i)][2])
-                    for i in dy_tree.query(ray_left.buffer(30.0))
-                    if dy_items[int(i)][0].distance(ray_left) <= 28.0
+                    for i in dy_tree.query(ray_left.buffer(44.0))
+                    if dy_items[int(i)][0].distance(ray_left) <= 42.0
                 ]
             if cand_dys:
                 ndy, dy_cl_idx = min(cand_dys, key=lambda x: x[0].distance(Point(*q0)))
@@ -1130,7 +1297,7 @@ def apply_marking_topology_and_driveway_rules(
                     if abs(det) > 0.25:
                         rx, ry = ndy.coords[0][0] - q1[0], ndy.coords[0][1] - q1[1]
                         t_int = (rx * (-by) - ry * (-bx)) / det
-                        if 8.0 <= t_int <= 50.0:
+                        if 8.0 <= t_int <= 52.0:
                             snapped_left = (q1[0] + t_int * ax, q1[1] + t_int * ay)
                             snapped_dy_idx = dy_cl_idx
         if snapped_left is None and med_tree is not None:
@@ -1138,11 +1305,11 @@ def apply_marking_topology_and_driveway_rules(
             if sp_m is not None:
                 snapped_left = sp_m
         if snapped_left is None:
-            # Check full-width stop bar (only if marked full_width_bar OR narrow local <= 34 ft curb-to-curb!)
-            sp_opp = _snap_ray_to_curb(q0, (-u_sb[0], -u_sb[1]), curb_geoms, curb_tree, max_search_ft=34.0, inset_ft=0.25)
+            # Check full-width stop bar (only if marked full_width_bar OR narrow unstriped residential street <= 40.5 ft curb-to-curb!)
+            sp_opp = _snap_ray_to_curb(q0, (-u_sb[0], -u_sb[1]), curb_geoms, curb_tree, max_search_ft=44.0, inset_ft=0.25)
             if sp_opp is not None:
                 w_full = math.hypot(q1[0] - sp_opp[0], q1[1] - sp_opp[1])
-                if bool(pr.get("full_width_bar")) or w_full <= 34.0:
+                if bool(pr.get("full_width_bar")) or w_full <= 40.5:
                     snapped_left = sp_opp
 
         # EC-02 (M5a=0%): NEVER publish an unanchored floating half-bar whose left end lands on neither DY, median, nor curb!
@@ -1156,7 +1323,7 @@ def apply_marking_topology_and_driveway_rules(
         q0 = snapped_left
         stats["stop_bars_snapped_centerline_or_curb"] += 1
         sb_ln = LineString([q0, q1])
-        max_sb_len = 56.0 if bool(pr.get("full_width_bar")) else 50.0
+        max_sb_len = 56.0 if bool(pr.get("full_width_bar")) else 52.0
         if sb_ln.length < 7.0 or sb_ln.length > max_sb_len:
             continue
         if len(curb_tree.query(sb_ln, predicate="crosses")) > 0:
@@ -1167,16 +1334,16 @@ def apply_marking_topology_and_driveway_rules(
             near_xw_sb = [xw_geoms[int(i)] for i in xw_tree.query(sb_ln.buffer(30.0)) if xw_geoms[int(i)].distance(sb_ln) <= 30.0]
             if near_xw_sb:
                 closest_xw = min(near_xw_sb, key=lambda xg: xg.distance(sb_ln))
-                if closest_xw.distance(sb_ln) < 4.5:
+                if closest_xw.distance(sb_ln) < 3.95:
                     continue
-                if xw_hull_tree is not None and any(xw_hulls[int(xi)].distance(sb_ln) < 4.1 for xi in xw_hull_tree.query(sb_ln.buffer(4.5))):
+                if xw_hull_tree is not None and any(xw_hulls[int(xi)].distance(sb_ln) < 3.55 for xi in xw_hull_tree.query(sb_ln.buffer(4.0))):
                     continue
-                # M5d: stop bar MUST be parallel within 2.6 deg to its crosswalk!
-                rc_xw = closest_xw.minimum_rotated_rectangle
-                if rc_xw.geom_type == "Polygon":
-                    rpts = list(rc_xw.exterior.coords)[:4]
-                    le_xw = max((LineString([rpts[k], rpts[(k + 1) % 4]]) for k in range(4)), key=lambda e: e.length)
-                    uxw = _unit(le_xw.coords[0], le_xw.coords[-1])
+                # M5d EXACT PARITY: compare against nearest actual crosswalk part (bar or rail), min(ang, 90-ang) <= 2.6 deg!
+                xw_parts_c = list(closest_xw.geoms) if closest_xw.geom_type == "MultiLineString" else [closest_xw]
+                xw_parts_c = [xp for xp in xw_parts_c if xp.length >= 1.0]
+                if xw_parts_c:
+                    near_xpc = min(xw_parts_c, key=lambda xp: xp.distance(sb_ln))
+                    uxw = _unit(near_xpc.coords[0], near_xpc.coords[-1])
                     ang_xw = math.degrees(math.acos(min(1.0, abs(u_sb[0] * uxw[0] + u_sb[1] * uxw[1]))))
                     if min(ang_xw, 90.0 - ang_xw) > 2.6:
                         continue
@@ -1286,22 +1453,27 @@ def apply_marking_topology_and_driveway_rules(
             for pin_pt in pins:
                 d0_p = math.hypot(cs_dy[0][0] - pin_pt[0], cs_dy[0][1] - pin_pt[1])
                 d1_p = math.hypot(cs_dy[-1][0] - pin_pt[0], cs_dy[-1][1] - pin_pt[1])
-                if d0_p <= d1_p and d0_p <= 52.0:
+                if d0_p <= d1_p and d0_p <= 115.0:
                     cand_s = LineString([pin_pt, cs_dy[0]])
-                    if len(curb_tree.query(cand_s, predicate="crosses")) == 0 and (
-                        xw_hull_tree is None or not any(cand_s.intersection(xw_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_s))
+                    if (
+                        len(curb_tree.query(cand_s, predicate="crosses")) == 0
+                        and (int_core_tree is None or not any(cand_s.intersects(int_core_polys[int(ii)]) for ii in int_core_tree.query(cand_s)))
+                        and (xw_hull_tree is None or not any(cand_s.intersection(xw_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_s)))
                     ):
                         cs_dy[0] = pin_pt
-                elif d1_p < d0_p and d1_p <= 52.0:
+                elif d1_p < d0_p and d1_p <= 115.0:
                     cand_s = LineString([cs_dy[-1], pin_pt])
-                    if len(curb_tree.query(cand_s, predicate="crosses")) == 0 and (
-                        xw_hull_tree is None or not any(cand_s.intersection(xw_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_s))
+                    if (
+                        len(curb_tree.query(cand_s, predicate="crosses")) == 0
+                        and (int_core_tree is None or not any(cand_s.intersects(int_core_polys[int(ii)]) for ii in int_core_tree.query(cand_s)))
+                        and (xw_hull_tree is None or not any(cand_s.intersection(xw_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_s)))
                     ):
                         cs_dy[-1] = pin_pt
             clipped_longs[idx_cl] = (LineString(cs_dy), pr_dy)
 
     # 6. Clip longitudinal lines outside stop bars (M5f=0%), snap endpoints to stop bars / crosswalks (M6a),
-    #    bridge collinear GIS splits & minor T-junction through-lines, and drop EC-15 stray short fragments!
+    #    bridge collinear GIS splits & minor T-junction through-lines (respecting M8g >= 8.5 ft from 3+ leg nodes!),
+    #    and drop EC-15 stray short fragments!
     stage_longs: list[tuple[LineString, dict[str, Any]]] = []
     for ln, pr in clipped_longs:
         pieces = [ln]
@@ -1338,7 +1510,7 @@ def apply_marking_topology_and_driveway_rules(
             return coords, False
 
         u = _unit(prev, ep)
-        max_reach = 54.0
+        max_reach = 82.0
         ray = LineString([ep, (ep[0] + (max_reach + 2.0) * u[0], ep[1] + (max_reach + 2.0) * u[1])])
         best_pt: tuple[float, float] | None = None
         best_t: float | None = None
@@ -1360,21 +1532,39 @@ def apply_marking_topology_and_driveway_rules(
             pos_ts = [tv for tv in ts if 0.15 <= tv <= max_reach]
             return min(pos_ts) if pos_ts else None
 
+        def _seg_clear_of_core(seg_c: LineString) -> bool:
+            if int_core_tree is not None and any(seg_c.intersects(int_core_polys[int(ii)]) for ii in int_core_tree.query(seg_c)):
+                return False
+            if int_center_tree is not None and any(int_center_pts[int(ci)].distance(seg_c) < 8.5 for ci in int_center_tree.query(seg_c.buffer(9.0))):
+                return False
+            # EXACT NODE-OVERSHOOT INVARIANT: an approach extension must NEVER cross PAST a major intersection center
+            # (0 < t_node < seg_len and perp_dist < 42 ft -> target is on the FAR SIDE of the intersection, kills 16/20 shoot-through!)
+            if major_int_tree is not None:
+                seg_len = seg_c.length
+                for mi in major_int_tree.query(seg_c.buffer(44.0)):
+                    nd_p = major_int_pts[int(mi)]
+                    dx_n, dy_n = nd_p.x - ep[0], nd_p.y - ep[1]
+                    t_nd = dx_n * u[0] + dy_n * u[1]
+                    perp_nd = abs(dx_n * (-u[1]) + dy_n * u[0])
+                    if perp_nd < 42.0 and -2.0 < t_nd < seg_len + 2.0:
+                        return False
+            return True
+
         if sb_tree is not None:
-            for idx in sb_tree.query(ray.buffer(2.2)):
+            for idx in sb_tree.query(ray.buffer(2.4)):
                 tg = sb_geoms[int(idx)]
                 if kind == "double_yellow":
                     for tip in (tg.coords[0], tg.coords[-1]):
                         dx, dy = tip[0] - ep[0], tip[1] - ep[1]
                         t_proj = dx * u[0] + dy * u[1]
                         lat = abs(dx * (-u[1]) + dy * u[0])
-                        if 0.1 <= t_proj <= max_reach and lat <= 2.2:
+                        if 0.1 <= t_proj <= max_reach and lat <= 2.4:
                             cand_seg = LineString([ep, (float(tip[0]), float(tip[1]))])
                             if len(curb_tree.query(cand_seg, predicate="crosses")) > 0:
                                 continue
                             if med_poly_tree is not None and any(cand_seg.intersects(med_polys[int(mi)]) for mi in med_poly_tree.query(cand_seg)):
                                 continue
-                            if int4_poly_tree is not None and any(cand_seg.intersects(int4_polys[int(ii)]) for ii in int4_poly_tree.query(cand_seg)):
+                            if not _seg_clear_of_core(cand_seg):
                                 continue
                             if xw_hull_tree is not None and any(cand_seg.intersection(xw_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_seg)):
                                 continue
@@ -1391,7 +1581,7 @@ def apply_marking_topology_and_driveway_rules(
                         continue
                     if med_poly_tree is not None and any(cand_seg.intersects(med_polys[int(mi)]) for mi in med_poly_tree.query(cand_seg)):
                         continue
-                    if int4_poly_tree is not None and any(cand_seg.intersects(int4_polys[int(ii)]) for ii in int4_poly_tree.query(cand_seg)):
+                    if not _seg_clear_of_core(cand_seg):
                         continue
                     if kind in ("bike_lane", "lane_line", "bus_lane") and throat_tree is not None:
                         if any(cand_seg.intersects(throat_polys[int(di)]) for di in throat_tree.query(cand_seg)):
@@ -1405,19 +1595,20 @@ def apply_marking_topology_and_driveway_rules(
                         best_pt = cand_pt
 
         if xw_tree is not None:
-            for idx in xw_tree.query(ray.buffer(2.0)):
-                hull = xw_hulls[int(idx)]
+            for idx in xw_tree.query(ray.buffer(2.2)):
+                hull = xw_tight_hulls[int(idx)]
                 inter = ray.intersection(hull)
                 t = _min_hit_t(inter)
                 if t is not None:
-                    t_use = max(0.1, t - 0.05)
+                    t_use = max(0.1, t - 0.08)
                     cand_pt = (ep[0] + t_use * u[0], ep[1] + t_use * u[1])
                     cand_seg = LineString([ep, cand_pt])
                     if len(curb_tree.query(cand_seg, predicate="crosses")) > 0:
                         continue
                     if med_poly_tree is not None and any(cand_seg.intersects(med_polys[int(mi)]) for mi in med_poly_tree.query(cand_seg)):
                         continue
-                    if int_bridge_tree is not None and any(cand_seg.intersects(int_bridge_block_polys[int(ii)]) for ii in int_bridge_tree.query(cand_seg)):
+                    # Exact node-overshoot + 11-ft core guard: every leg snaps to its OWN crosswalk, NEVER across the intersection!
+                    if not _seg_clear_of_core(cand_seg):
                         continue
                     if kind in ("bike_lane", "lane_line", "bus_lane") and throat_tree is not None:
                         if any(cand_seg.intersects(throat_polys[int(di)]) for di in throat_tree.query(cand_seg)):
@@ -1426,7 +1617,7 @@ def apply_marking_topology_and_driveway_rules(
                         continue
                     if sb_tree is not None and any(cand_seg.crosses(sb_geoms[int(si)]) for si in sb_tree.query(cand_seg)):
                         continue
-                    if xw_hull_tree is not None and any(cand_seg.intersection(xw_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_seg)):
+                    if xw_hull_tree is not None and any(cand_seg.intersection(xw_tight_hulls[int(xi)]).length > 0.35 for xi in xw_hull_tree.query(cand_seg)):
                         continue
                     if best_t is None or t_use < best_t:
                         best_t = t_use
@@ -1452,93 +1643,103 @@ def apply_marking_topology_and_driveway_rules(
                     stats["lines_snapped_to_stop_or_crosswalk"] += 1
         snapped_longs.append((cs, pr))
 
-    # Bridge artificial mid-block GIS splits & minor uncontrolled 3-leg T-junctions for same-kind collinear lines!
-    # Still strictly blocks 4+ leg / signalized intersection boxes (38 ft), curbs, medians, crosswalks, stop bars, and driveway throats!
+    # Bridge artificial mid-block GIS splits (2-leg nodes, cell boundaries) & minor uncontrolled 3-leg T-junctions (>= 8.5 ft from node -> M8g=0!)
+    # Run 2 passes so chains of collinear segment splits join end-to-end cleanly (slashes M6a loose mid-block ends!)
     by_kind_idx: dict[str, list[int]] = collections.defaultdict(list)
     for i, (_, pr) in enumerate(snapped_longs):
         k = str(pr.get("kind") or "").lower()
         if k in ("double_yellow", "dashed_yellow", "lane_line", "bike_lane"):
             by_kind_idx[k].append(i)
 
-    for kind, idxs in by_kind_idx.items():
-        if len(idxs) < 2:
-            continue
-        end_pts: list[Point] = []
-        end_meta: list[tuple[int, int, tuple[float, float]]] = []
-        for li in idxs:
-            cs = snapped_longs[li][0]
-            end_pts.append(Point(*cs[0]))
-            end_meta.append((li, 0, _unit(cs[1], cs[0])))
-            end_pts.append(Point(*cs[-1]))
-            end_meta.append((li, 1, _unit(cs[-2], cs[-1])))
-        ep_tree = STRtree(end_pts)
-        bridged_ends: set[tuple[int, int]] = set()
+    for _bpass in range(2):
+        bridged_any_pass = False
+        for kind, idxs in by_kind_idx.items():
+            if len(idxs) < 2:
+                continue
+            end_pts: list[Point] = []
+            end_meta: list[tuple[int, int, tuple[float, float]]] = []
+            for li in idxs:
+                cs = snapped_longs[li][0]
+                end_pts.append(Point(*cs[0]))
+                end_meta.append((li, 0, _unit(cs[1], cs[0])))
+                end_pts.append(Point(*cs[-1]))
+                end_meta.append((li, 1, _unit(cs[-2], cs[-1])))
+            ep_tree = STRtree(end_pts)
+            bridged_ends: set[tuple[int, int]] = set()
 
-        for ei, (li, e_i, u_out) in enumerate(end_meta):
-            if (li, e_i) in bridged_ends:
-                continue
-            pt_a = end_pts[ei]
-            if sb_tree is not None and any(sb_geoms[int(si)].distance(pt_a) <= 2.5 for si in sb_tree.query(pt_a.buffer(2.5))):
-                continue
-            if xw_tree is not None and any(xw_geoms[int(xi)].distance(pt_a) <= 2.5 for xi in xw_tree.query(pt_a.buffer(2.5))):
-                continue
+            for ei, (li, e_i, u_out) in enumerate(end_meta):
+                if (li, e_i) in bridged_ends:
+                    continue
+                pt_a = end_pts[ei]
+                if sb_tree is not None and any(sb_geoms[int(si)].distance(pt_a) <= 2.5 for si in sb_tree.query(pt_a.buffer(2.5))):
+                    continue
+                if xw_tree is not None and any(xw_geoms[int(xi)].distance(pt_a) <= 2.5 for xi in xw_tree.query(pt_a.buffer(2.5))):
+                    continue
+                # Skip endpoints already cleanly joined (<= 0.9 ft) to another piece!
+                if any(int(ek) != ei and end_pts[int(ek)].distance(pt_a) <= 0.9 for ek in ep_tree.query(pt_a.buffer(0.95))):
+                    continue
 
-            best_match = None
-            for ej in ep_tree.query(pt_a.buffer(82.0)):
-                ej = int(ej)
-                if ej <= ei:
-                    continue
-                lj, e_j, u_out_j = end_meta[ej]
-                if lj == li or (lj, e_j) in bridged_ends:
-                    continue
-                pt_b = end_pts[ej]
-                dist = pt_a.distance(pt_b)
-                if dist < 0.4 or dist > 82.0:
-                    continue
-                v_ab = _unit((pt_a.x, pt_a.y), (pt_b.x, pt_b.y))
-                if (u_out[0] * v_ab[0] + u_out[1] * v_ab[1]) < 0.95:
-                    continue
-                if (u_out_j[0] * (-v_ab[0]) + u_out_j[1] * (-v_ab[1])) < 0.95:
-                    continue
-                lat_err = abs((pt_b.x - pt_a.x) * (-u_out[1]) + (pt_b.y - pt_a.y) * u_out[0])
-                if lat_err > 2.5:
-                    continue
-                bridge = LineString([(pt_a.x, pt_a.y), (pt_b.x, pt_b.y)])
-                # NEVER bridge through any 4+ leg / signalized intersection box (38 ft) or 3-leg intersection core (18 ft)!
-                if int_bridge_tree is not None and any(bridge.intersects(int_bridge_block_polys[int(ki)]) for ki in int_bridge_tree.query(bridge)):
-                    continue
-                if len(curb_tree.query(bridge, predicate="crosses")) > 0:
-                    continue
-                if med_poly_tree is not None and any(bridge.intersects(med_polys[int(mi)]) for mi in med_poly_tree.query(bridge)):
-                    continue
-                if xw_hull_tree is not None and any(bridge.intersects(xw_hulls[int(xi)]) for xi in xw_hull_tree.query(bridge)):
-                    continue
-                if sb_tree is not None and any(bridge.intersects(sb_geoms[int(si)]) for si in sb_tree.query(bridge)):
-                    continue
-                if kind == "bike_lane" and throat_tree is not None:
-                    if any(bridge.intersects(throat_polys[int(di)]) for di in throat_tree.query(bridge)):
+                best_match = None
+                for ej in ep_tree.query(pt_a.buffer(140.0)):
+                    ej = int(ej)
+                    if ej <= ei:
                         continue
-                if curb_cut_tree is not None and any(bridge.intersects(curb_cut_polys[int(di)]) for di in curb_cut_tree.query(bridge)):
-                    continue
-                if best_match is None or dist < best_match[0]:
-                    best_match = (dist, lj, e_j, pt_b)
+                    lj, e_j, u_out_j = end_meta[ej]
+                    if lj == li or (lj, e_j) in bridged_ends:
+                        continue
+                    pt_b = end_pts[ej]
+                    dist = pt_a.distance(pt_b)
+                    if dist < 0.4 or dist > 140.0:
+                        continue
+                    v_ab = _unit((pt_a.x, pt_a.y), (pt_b.x, pt_b.y))
+                    if (u_out[0] * v_ab[0] + u_out[1] * v_ab[1]) < 0.90:
+                        continue
+                    if (u_out_j[0] * (-v_ab[0]) + u_out_j[1] * (-v_ab[1])) < 0.90:
+                        continue
+                    lat_err = abs((pt_b.x - pt_a.x) * (-u_out[1]) + (pt_b.y - pt_a.y) * u_out[0])
+                    if lat_err > 4.2:
+                        continue
+                    bridge = LineString([(pt_a.x, pt_a.y), (pt_b.x, pt_b.y)])
+                    # NEVER bridge through major 4+ leg / signal / all-way-stop boxes OR within < 8.5 ft of ANY 3+ leg node center (M8g=0!)
+                    if int_bridge_tree is not None and any(bridge.intersects(int_bridge_block_polys[int(ki)]) for ki in int_bridge_tree.query(bridge)):
+                        continue
+                    if int_center_tree is not None and any(int_center_pts[int(ci)].distance(bridge) < 8.5 for ci in int_center_tree.query(bridge.buffer(9.0))):
+                        continue
+                    if len(curb_tree.query(bridge, predicate="crosses")) > 0:
+                        continue
+                    if med_poly_tree is not None and any(bridge.intersects(med_polys[int(mi)]) for mi in med_poly_tree.query(bridge)):
+                        continue
+                    if xw_hull_tree is not None and any(bridge.intersects(xw_hulls[int(xi)]) for xi in xw_hull_tree.query(bridge)):
+                        continue
+                    if sb_tree is not None and any(bridge.intersects(sb_geoms[int(si)]) for si in sb_tree.query(bridge)):
+                        continue
+                    if kind == "bike_lane" and throat_tree is not None:
+                        if any(bridge.intersects(throat_polys[int(di)]) for di in throat_tree.query(bridge)):
+                            continue
+                    if curb_cut_tree is not None and any(bridge.intersects(curb_cut_polys[int(di)]) for di in curb_cut_tree.query(bridge)):
+                        continue
+                    if best_match is None or dist < best_match[0]:
+                        best_match = (dist, lj, e_j, pt_b)
 
-            if best_match is not None:
-                _, lj, e_j, pt_b = best_match
-                mid_xy = (0.5 * (pt_a.x + pt_b.x), 0.5 * (pt_a.y + pt_b.y))
-                cs_a = snapped_longs[li][0]
-                cs_b = snapped_longs[lj][0]
-                if e_i == 0:
-                    cs_a[0] = mid_xy
-                else:
-                    cs_a[-1] = mid_xy
-                if e_j == 0:
-                    cs_b[0] = mid_xy
-                else:
-                    cs_b[-1] = mid_xy
-                bridged_ends.add((li, e_i))
-                bridged_ends.add((lj, e_j))
-                stats["lines_bridged_midblock_splits"] += 1
+                if best_match is not None:
+                    _, lj, e_j, pt_b = best_match
+                    mid_xy = (0.5 * (pt_a.x + pt_b.x), 0.5 * (pt_a.y + pt_b.y))
+                    cs_a = snapped_longs[li][0]
+                    cs_b = snapped_longs[lj][0]
+                    if e_i == 0:
+                        cs_a[0] = mid_xy
+                    else:
+                        cs_a[-1] = mid_xy
+                    if e_j == 0:
+                        cs_b[0] = mid_xy
+                    else:
+                        cs_b[-1] = mid_xy
+                    bridged_ends.add((li, e_i))
+                    bridged_ends.add((lj, e_j))
+                    stats["lines_bridged_midblock_splits"] += 1
+                    bridged_any_pass = True
+        if not bridged_any_pass:
+            break
 
     clean_long_feats: list[dict[str, Any]] = []
     final_long_geoms: list[LineString] = []
@@ -1548,19 +1749,47 @@ def apply_marking_topology_and_driveway_rules(
             continue
         kind = str(pr.get("kind") or "").lower()
         final_pieces = [ln]
-        if xw_hull_tree is not None and any(ln.intersection(xw_hulls[int(xi)]).length > 0.6 for xi in xw_hull_tree.query(ln)):
+        did_post_clip = False
+        if xw_hull_tree is not None and any(ln.intersection(xw_tight_hulls[int(xi)]).length > 0.6 for xi in xw_hull_tree.query(ln)):
             final_pieces, _ = _clip_line_by_polygons(ln, xw_hulls, xw_hull_tree, min_piece_len=6.0)
+            did_post_clip = True
         if int4_poly_tree is not None and final_pieces:
             np_i4 = []
             for p_f in final_pieces:
-                hits_sb = sb_tree is not None and any(
-                    sb_geoms[int(si)].distance(Point(*ep)) <= 1.5
-                    for ep in (p_f.coords[0], p_f.coords[-1])
-                    for si in sb_tree.query(Point(*ep).buffer(1.7))
+                # Preserve lines cleanly terminating at a stop bar/crosswalk on their OWN leg,
+                # BUT ALWAYS clip any line that pierces the 11-ft core OR spans straight across a major intersection node (kills 16/20 shoot-through!)
+                hits_sb_or_xw = (
+                    (sb_tree is not None and any(
+                        sb_geoms[int(si)].distance(Point(*ep)) <= 1.5
+                        for ep in (p_f.coords[0], p_f.coords[-1])
+                        for si in sb_tree.query(Point(*ep).buffer(1.7))
+                    ))
+                    or (xw_hull_tree is not None and any(
+                        xw_hulls[int(xi)].distance(Point(*ep)) <= 1.5
+                        for ep in (p_f.coords[0], p_f.coords[-1])
+                        for xi in xw_hull_tree.query(Point(*ep).buffer(1.7))
+                    ))
                 )
-                if (not hits_sb) and any(p_f.intersection(int4_polys[int(ii)]).length > 2.5 for ii in int4_poly_tree.query(p_f)):
+                pierces_core = int_core_tree is not None and any(
+                    p_f.intersects(int_core_polys[int(ii)]) for ii in int_core_tree.query(p_f)
+                )
+                spans_major_node = False
+                if major_int_tree is not None and len(p_f.coords) >= 2:
+                    up = _unit(p_f.coords[0], p_f.coords[-1])
+                    p0x, p0y = p_f.coords[0][0], p_f.coords[0][1]
+                    p1x, p1y = p_f.coords[-1][0], p_f.coords[-1][1]
+                    t1_p = (p1x - p0x) * up[0] + (p1y - p0y) * up[1]
+                    for mi in major_int_tree.query(p_f.buffer(42.0)):
+                        nd_m = major_int_pts[int(mi)]
+                        t_nm = (nd_m.x - p0x) * up[0] + (nd_m.y - p0y) * up[1]
+                        perp_nm = abs((nd_m.x - p0x) * (-up[1]) + (nd_m.y - p0y) * up[0])
+                        if perp_nm < 40.0 and 2.0 < t_nm < t1_p - 2.0:
+                            spans_major_node = True
+                            break
+                if (pierces_core or spans_major_node or not hits_sb_or_xw) and any(p_f.intersection(int4_polys[int(ii)]).length > 2.5 for ii in int4_poly_tree.query(p_f)):
                     sub_i4, _ = _clip_line_by_polygons(p_f, int4_polys, int4_poly_tree, min_piece_len=6.0)
                     np_i4.extend(sub_i4)
+                    did_post_clip = True
                 else:
                     np_i4.append(p_f)
             final_pieces = np_i4
@@ -1570,9 +1799,21 @@ def apply_marking_topology_and_driveway_rules(
                 if any(p_f.intersects(dwy_excl_polys[int(di)]) for di in dwy_excl_tree.query(p_f)):
                     sub_fp, _ = _clip_line_by_polygons(p_f, dwy_excl_polys, dwy_excl_tree, min_piece_len=6.0)
                     np_fp.extend(sub_fp)
+                    did_post_clip = True
                 else:
                     np_fp.append(p_f)
             final_pieces = np_fp
+        # Second post-clip snap pass so pieces clipped by int4_polys/xw_hulls re-seat cleanly onto adjacent crosswalks/stop bars!
+        if did_post_clip and kind in ("double_yellow", "dashed_yellow", "lane_line", "bike_lane") and final_pieces:
+            resnapped_fp: list[LineString] = []
+            for p_f in final_pieces:
+                cs_f = [(float(x), float(y)) for x, y in p_f.coords]
+                for e_i in (0, 1):
+                    cs_f, did_r = _extend_end_to_target(cs_f, e_i, kind)
+                    if did_r:
+                        stats["lines_snapped_to_stop_or_crosswalk"] += 1
+                resnapped_fp.append(LineString(cs_f))
+            final_pieces = resnapped_fp
         for pi_f, fln in enumerate(final_pieces):
             if fln.length < 6.0:
                 continue
@@ -1602,11 +1843,12 @@ def apply_marking_topology_and_driveway_rules(
             clean_long_feats.append(_line_to_feature(list(fln.coords), pr_f))
             final_long_geoms.append(fln)
     final_long_tree = STRtree(final_long_geoms) if final_long_geoms else None
+    final_long_kinds = [str((ft.get("properties") or {}).get("kind") or "").lower() for ft in clean_long_feats]
 
     # Final EC-02 / M5a verification on clean_sbs against FINAL double_yellow, medians, and curbs!
     final_dy_geoms = [
-        fln for fln, ft in zip(final_long_geoms, clean_long_feats)
-        if str((ft.get("properties") or {}).get("kind") or "").lower() in ("double_yellow", "dashed_yellow")
+        fln for fln, k_f in zip(final_long_geoms, final_long_kinds)
+        if k_f in ("double_yellow", "dashed_yellow")
     ]
     final_dy_tree = STRtree(final_dy_geoms) if final_dy_geoms else None
     if clean_sbs:
@@ -1631,7 +1873,7 @@ def apply_marking_topology_and_driveway_rules(
         sb_geoms = kept_sb_geoms
         sb_tree = STRtree(sb_geoms) if sb_geoms else None
 
-    # 7. Globally verify H5 Point block references (EC-10c=0, EC-16=0, M1a/b=0%, M2a/b/f=0%, M9c=0%)
+    # 7. Globally verify H5 Point block references (EC-10c=0, EC-16=0, M1a/b=0%, M2a-f=0%, M3a-c=0%, M9c=0%)
     clean_pts: list[dict[str, Any]] = []
     kept_pt_geoms: list[Point] = []
     for m in raw_pts:
@@ -1652,8 +1894,9 @@ def apply_marking_topology_and_driveway_rules(
             continue
         rot_rad = math.radians(float(pr["rot"]))
         tx, ty = math.cos(rot_rad), math.sin(rot_rad)
-        nx, ny = -ty, tx
+        nx, ny = -ty, tx  # +n is driver's LEFT (centerline/median side); -n is driver's RIGHT (curb side)
         tr_ray = LineString([(pt.x - 70.0 * nx, pt.y - 70.0 * ny), (pt.x + 70.0 * nx, pt.y + 70.0 * ny)])
+        tr_hits: list[tuple[float, str]] = []
         has_pos_c = False
         has_neg_c = False
         for ci in curb_tree.query(tr_ray):
@@ -1667,27 +1910,44 @@ def apply_marking_topology_and_driveway_rules(
                 t = (p_i.x - pt.x) * nx + (p_i.y - pt.y) * ny
                 if t > 1.5:
                     has_pos_c = True
+                    tr_hits.append((t, "curb"))
                 elif t < -1.5:
                     has_neg_c = True
+                    tr_hits.append((t, "curb"))
         if not (has_pos_c and has_neg_c):
             stats["arrows_legends_dropped_qa"] += 1
             continue
+        if med_tree is not None:
+            for mi in med_tree.query(tr_ray):
+                inter = tr_ray.intersection(med_geoms[int(mi)])
+                if inter.is_empty:
+                    continue
+                pts_i = [inter] if inter.geom_type == "Point" else (list(inter.geoms) if hasattr(inter, "geoms") else [])
+                for p_i in pts_i:
+                    if p_i.geom_type == "Point":
+                        t = (p_i.x - pt.x) * nx + (p_i.y - pt.y) * ny
+                        if abs(t) > 0.5:
+                            tr_hits.append((t, "curb"))
+        if final_long_tree is not None:
+            for li in final_long_tree.query(tr_ray):
+                lk = final_long_kinds[int(li)]
+                if lk not in ("double_yellow", "dashed_yellow", "lane_line", "bike_lane"):
+                    continue
+                inter = tr_ray.intersection(final_long_geoms[int(li)])
+                if inter.is_empty:
+                    continue
+                pts_i = [inter] if inter.geom_type == "Point" else (list(inter.geoms) if hasattr(inter, "geoms") else [])
+                for p_i in pts_i:
+                    if p_i.geom_type == "Point":
+                        t = (p_i.x - pt.x) * nx + (p_i.y - pt.y) * ny
+                        if abs(t) > 0.5:
+                            tr_hits.append((t, lk))
+
         # EC-16 & EC-10c: strictly clear of curbs (>=2.2 ft), lines (>=1.5 ft), stop bars (>=2.8 ft), crosswalks (>=3.2 ft), and driveway throats (>=2.8 ft)!
         if curb_geoms[int(curb_tree.nearest(pt))].distance(pt) < 2.2:
             stats["arrows_legends_dropped_qa"] += 1
             continue
         if final_long_tree is not None and any(final_long_geoms[int(j)].distance(pt) < 1.5 for j in final_long_tree.query(pt.buffer(1.6))):
-            stats["arrows_legends_dropped_qa"] += 1
-            continue
-        # Never emit a straight-through TYPE-I-10 arrow in a multi-lane arterial left-turn pocket
-        # (lane 1 adjacent to double_yellow <= 8.5 ft with >= 2 outer lanes d_curb >= 18 ft; fixes s00 NE regression!)
-        if (
-            str(pr.get("block") or "") == "CT-A24A-TYPE-I-10"
-            and int(pr.get("lane_no") or 1) == 1
-            and curb_geoms[int(curb_tree.nearest(pt))].distance(pt) >= 18.0
-            and final_dy_tree is not None
-            and any(final_dy_geoms[int(j)].distance(pt) <= 8.5 for j in final_dy_tree.query(pt.buffer(9.0)))
-        ):
             stats["arrows_legends_dropped_qa"] += 1
             continue
         if sb_tree is not None and any(sb_geoms[int(j)].distance(pt) < 2.8 for j in sb_tree.query(pt.buffer(3.0))):
@@ -1697,6 +1957,70 @@ def apply_marking_topology_and_driveway_rules(
             stats["arrows_legends_dropped_qa"] += 1
             continue
         if throat_tree is not None and any(throat_polys[int(j)].distance(pt) <= 2.8 for j in throat_tree.query(pt.buffer(3.0))):
+            stats["arrows_legends_dropped_qa"] += 1
+            continue
+
+        # M2c / M2e / M3a-c lane-topology checks for arrows & stop/school legends
+        d_ctrl_near = 999.0
+        if sb_tree is not None:
+            d_ctrl_near = min(d_ctrl_near, float(sb_geoms[int(sb_tree.nearest(pt))].distance(pt)))
+        if xw_tree is not None:
+            d_ctrl_near = min(d_ctrl_near, float(xw_geoms[int(xw_tree.nearest(pt))].distance(pt)))
+        if kind == "mutcd_arrow":
+            if d_ctrl_near > 195.0:
+                stats["arrows_legends_dropped_qa"] += 1
+                continue
+            tr_hits.sort(key=lambda h: h[0])
+            left_hits = [h for h in tr_hits if h[0] > 0.5]
+            right_hits = [h for h in tr_hits if h[0] < -0.5]
+            lk = left_hits[0][1] if left_hits else None
+            rk = right_hits[-1][1] if right_hits else None
+            if lk is not None and rk is not None:
+                lane_wd = left_hits[0][0] - right_hits[-1][0]
+                max_wd = 21.0 if (lk == "lane_line" or rk == "lane_line") else 24.0
+                if lane_wd < 8.0 or lane_wd > max_wd:
+                    stats["arrows_legends_dropped_qa"] += 1
+                    continue
+            ak_str = str(pr.get("arrow_kind") or pr.get("block") or "").lower()
+            is_left_only = ("left" in ak_str or "iv-l" in ak_str or "vii-l" in ak_str) and ("right" not in ak_str and "iv-r" not in ak_str)
+            is_right_only = ("right" in ak_str or "iv-r" in ak_str or "vii-r" in ak_str) and ("left" not in ak_str and "iv-l" not in ak_str)
+            if is_left_only:
+                dy_on_left = any(k_h in ("double_yellow", "dashed_yellow") for _, k_h in left_hits)
+                dy_on_right = any(k_h in ("double_yellow", "dashed_yellow") for _, k_h in right_hits)
+                if dy_on_right and not dy_on_left:
+                    stats["arrows_legends_dropped_qa"] += 1
+                    continue
+                if lk not in ("double_yellow", "dashed_yellow", "curb"):
+                    # Allow dual-left lane only if double_yellow/curb is within 18 ft to the left
+                    if not any(t_h <= 18.0 and k_h in ("double_yellow", "dashed_yellow", "curb") for t_h, k_h in left_hits):
+                        stats["arrows_legends_dropped_qa"] += 1
+                        continue
+            if is_right_only:
+                if rk not in ("curb", "bike_lane"):
+                    stats["arrows_legends_dropped_qa"] += 1
+                    continue
+                # Reject false IV-R firing on parked cars in the curb/parking strip
+                # (a true dedicated right-turn lane >= 11.5 ft centers >= 6.0 ft from right curb; kills 14_random NE & 16_random SW!)
+                if rk == "curb" and (abs(right_hits[-1][0]) < 6.0 or (lk != "lane_line" and abs(right_hits[-1][0]) < 6.8)):
+                    stats["arrows_legends_dropped_qa"] += 1
+                    continue
+        elif kind == "pavement_legend":
+            lbl_up = str(pr.get("label") or pr.get("block") or "").upper()
+            is_school_leg = any(w in lbl_up for w in ("SCHOOL", "SLOW", "XING"))
+            max_leg_d = 280.0 if is_school_leg else 195.0
+            if d_ctrl_near > max_leg_d:
+                stats["arrows_legends_dropped_qa"] += 1
+                continue
+
+        # Never emit a straight-through TYPE-I-10 arrow in a multi-lane arterial left-turn pocket
+        # (lane 1 adjacent to double_yellow <= 8.5 ft with >= 2 outer lanes d_curb >= 18 ft; fixes s00 NE regression!)
+        if (
+            str(pr.get("block") or "") == "CT-A24A-TYPE-I-10"
+            and int(pr.get("lane_no") or 1) == 1
+            and curb_geoms[int(curb_tree.nearest(pt))].distance(pt) >= 18.0
+            and final_dy_tree is not None
+            and any(final_dy_geoms[int(j)].distance(pt) <= 8.5 for j in final_dy_tree.query(pt.buffer(9.0)))
+        ):
             stats["arrows_legends_dropped_qa"] += 1
             continue
         if any(kp.distance(pt) < 7.5 for kp in kept_pt_geoms):

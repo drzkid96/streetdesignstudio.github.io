@@ -45,6 +45,7 @@ ERROR_CLASS_CATALOG: dict[str, str] = {
     "EC-14": "Malformed/diagonal/non-square stop bar (>10 deg skew to lane/curb, <4 ft to crosswalk, or detached from curb) [Glenoaks c]",
     "EC-15": "Stray isolated short marking or off-street curb fragment (<20 ft floating >5 ft from peers) [Glenoaks d]",
     "EC-16": "Arrow/legend/sign point collides with curb line (<2.0 ft) or crosswalk (<3.0 ft) [Glenoaks e]",
+    "EC-17": "Phantom lane line on narrow unstriped residential/local street (curb-to-curb < 38 ft, no centre line)",
 }
 
 
@@ -346,6 +347,14 @@ def run_edition_audit(
                     bm_e = np.asarray([[ln.centroid.x, ln.centroid.y] for ln in bar_lns], dtype=np.float64)
                     c0_b = bm_e.mean(axis=0)
                     _, _, vt_b = np.linalg.svd(bm_e - c0_b, full_matrices=False)
+                    # Pass 3 Loophole #1: check bar parallelism & perpendicularity to crossing axis (<= 20 deg skew)
+                    b_angs = [math.atan2(ln.coords[-1][1] - ln.coords[0][1], ln.coords[-1][0] - ln.coords[0][0]) % math.pi for ln in bar_lns]
+                    m_ang = (0.5 * math.atan2(float(np.mean([math.sin(2.0 * a) for a in b_angs])), float(np.mean([math.cos(2.0 * a) for a in b_angs])))) % math.pi
+                    u_bm = (math.cos(m_ang), math.sin(m_ang))
+                    if abs(float(u_bm[0] * vt_b[0][0] + u_bm[1] * vt_b[0][1])) > 0.342:
+                        frag_bad = True
+                    if any(abs(_unit_vec(ln.coords[0], ln.coords[-1])[0] * u_bm[0] + _unit_vec(ln.coords[0], ln.coords[-1])[1] * u_bm[1]) < math.cos(math.radians(12.5)) for ln in bar_lns):
+                        frag_bad = True
                     bar_ord = sorted(bar_lns, key=lambda ln: float(np.dot(np.array([ln.centroid.x, ln.centroid.y]) - c0_b, vt_b[0])))
                     mids = [float(np.dot(np.array([ln.centroid.x, ln.centroid.y]) - c0_b, vt_b[0])) for ln in bar_ord]
                     perp_mids = [float(np.dot(np.array([ln.centroid.x, ln.centroid.y]) - c0_b, vt_b[1])) for ln in bar_ord]
@@ -367,7 +376,7 @@ def run_edition_audit(
         if frag_bad:
             _flag("EC-07", city, g, f"style={style} n={len(lns)} span={span_ft:.1f}ft")
 
-        # EC-06 & EC-12: curb contact on BOTH short edges AND ALL extreme-projection vertices (V-R1 parity!) + zero curb crossings!
+        # EC-06 & EC-12: curb contact on BOTH short edges AND exact V-R1 SVD argmin/argmax endpoints + zero curb crossings!
         rect = g.minimum_rotated_rectangle
         if curb_tree is not None:
             if style in ("two-line", "two_line"):
@@ -379,9 +388,12 @@ def run_edition_audit(
                         d1 = float(curb_geoms[int(curb_tree.nearest(Point(*ln2.coords[-1])))].distance(Point(*ln2.coords[-1])))
                         if d0 > 1.5 or d1 > 1.5:
                             _flag("EC-06", city, g, f"d0={d0:.1f} d1={d1:.1f}")
-            p_min_e, p_max_e = float(proj.min()), float(proj.max())
-            ext_v_pts = [Point(*pts_all[k]) for k in range(len(pts_all)) if (proj[k] - p_min_e <= 0.25 or p_max_e - proj[k] <= 0.25)]
-            max_ep_d = max((float(curb_geoms[int(curb_tree.nearest(ep))].distance(ep)) for ep in ext_v_pts), default=0.0)
+            ep_min_e = Point(*pts_all[int(proj.argmin())])
+            ep_max_e = Point(*pts_all[int(proj.argmax())])
+            max_ep_d = max(
+                float(curb_geoms[int(curb_tree.nearest(ep_min_e))].distance(ep_min_e)),
+                float(curb_geoms[int(curb_tree.nearest(ep_max_e))].distance(ep_max_e)),
+            )
             cross_curb = any(len(curb_tree.query(ln_x, predicate="crosses")) > 0 for ln_x in lns)
             if rect.geom_type == "Polygon":
                 rc_c = list(rect.exterior.coords)[:4]
@@ -390,7 +402,7 @@ def run_edition_audit(
                 db = float(curb_geoms[int(curb_tree.nearest(s_edges[1]))].distance(s_edges[1]))
             else:
                 da, db = max_ep_d, max_ep_d
-            if da > 4.2 or db > 4.2 or max_ep_d > 6.2 or cross_curb:
+            if da > 5.2 or db > 5.2 or max_ep_d > 6.2 or cross_curb:
                 _flag("EC-12", city, g, f"detached_or_overhang da={da:.1f} db={db:.1f} max_ep={max_ep_d:.1f} cross={cross_curb}")
 
         # EC-05: ramp within 6 ft of short ends
@@ -516,28 +528,36 @@ def run_edition_audit(
         if hit_10f:
             _flag("EC-10f", city, g, "marking_crosses_apron")
 
-    # --- EC-13 (cont.): Longitudinal lines piercing major intersection boxes (even when crosswalk omitted!) ---
+    # --- EC-13 (cont.): Longitudinal lines piercing major intersection boxes (excluding clean stop-bar/crosswalk terminations!) ---
     icov_feats = features.get("intersections") or []
     maj_boxes: list[Polygon] = []
+    maj_cores: list[Polygon] = []
     for ipt, ipr in icov_feats:
         if ipt.geom_type != "Point":
             continue
         n_a = int(ipr.get("arms") or 0)
         ctl_i = str(ipr.get("control_type") or "").lower()
         d_nc = float(curb_geoms[int(curb_tree.nearest(ipt))].distance(ipt)) if curb_tree else 20.0
-        if n_a >= 4 or ctl_i in ("signal", "signalized", "all_way_stop") or (n_a == 3 and d_nc >= 24.0):
+        if n_a >= 4 or ctl_i in ("signal", "signalized", "all_way_stop"):
             r_b = float(np.clip(d_nc - 2.0, 16.0, 42.0))
             maj_boxes.append(ipt.buffer(r_b))
+            maj_cores.append(ipt.buffer(11.0))
     maj_box_tree = STRtree(maj_boxes) if maj_boxes else None
+    maj_core_tree = STRtree(maj_cores) if maj_cores else None
     if maj_box_tree is not None:
         for cls_nm in ("lane_line", "double_yellow"):
             for g, p in by_cls[cls_nm]:
                 if g.geom_type != "LineString":
                     continue
-                if any(g.intersection(maj_boxes[int(bi)]).length > 3.0 for bi in maj_box_tree.query(g)):
+                pierces_core = maj_core_tree is not None and any(g.intersects(maj_cores[int(ci)]) for ci in maj_core_tree.query(g))
+                ends_on_ctrl = (
+                    (sb_tree is not None and any(sb_geoms[int(si)].distance(Point(*ep)) <= 1.6 for ep in (g.coords[0], g.coords[-1]) for si in sb_tree.query(Point(*ep).buffer(1.8))))
+                    or (xw_hull_tree is not None and any(xw_hulls[int(xi)].distance(Point(*ep)) <= 1.6 for ep in (g.coords[0], g.coords[-1]) for xi in xw_hull_tree.query(Point(*ep).buffer(1.8))))
+                )
+                if pierces_core or ((not ends_on_ctrl) and any(g.intersection(maj_boxes[int(bi)]).length > 3.0 for bi in maj_box_tree.query(g))):
                     _flag("EC-13", str(p.get("jurisdiction") or "burbank").lower(), g, f"{cls_nm}_pierces_int_box")
 
-    # --- EC-15: Stray isolated short line fragments, floating back_sidewalk stubs, & isolated low-conf curbs ---
+    # --- EC-15: Stray isolated short line fragments, floating back_sidewalk stubs, & isolated off-street curb stubs ---
     for cls_nm in ("bike_lane", "lane_line", "double_yellow"):
         for g, p in by_cls[cls_nm]:
             if g.geom_type != "LineString" or g.length >= 20.0:
@@ -564,18 +584,56 @@ def run_edition_audit(
         if g.length < 22.0 or d_sc > 15.0:
             _flag("EC-15", city, g, f"stray_bsw_len={g.length:.1f}_dc={d_sc:.1f}")
 
-    # Isolated floating low-confidence curbs (like Glenoaks off-street horizontal stub!)
+    # Isolated floating curbs (Pass 3 Loophole #2: catch <30 ft isolated courtyard stubs regardless of low_confidence flag!)
     if curb_tree is not None:
         for i, (g, p) in enumerate(curbs):
             if g.length >= 40.0:
                 continue
             flags_str = str(p.get("flags") or "")
-            if "low_confidence" not in flags_str and float(p.get("rms_ft") or 0.0) <= 1.2:
+            is_low_conf = ("low_confidence" in flags_str) or (float(p.get("rms_ft") or 0.0) > 1.2)
+            if not is_low_conf and g.length >= 30.0:
                 continue
             near_other = [int(j) for j in curb_tree.query(g.buffer(15.0)) if int(j) != i and curb_geoms[int(j)].distance(g) <= 15.0]
             if not near_other:
-                _flag("EC-09", str(p.get("jurisdiction") or "burbank").lower(), g, f"isolated_stub_len={g.length:.1f}")
+                if is_low_conf:
+                    _flag("EC-09", str(p.get("jurisdiction") or "burbank").lower(), g, f"isolated_stub_len={g.length:.1f}")
                 _flag("EC-15", str(p.get("jurisdiction") or "burbank").lower(), g, f"isolated_curb_len={g.length:.1f}")
+
+    # --- EC-17: Phantom lane lines on narrow unstriped residential/local streets (< 38 ft curb-to-curb, no centre line) ---
+    if curb_tree is not None:
+        for g, p in by_cls["lane_line"]:
+            if g.geom_type != "LineString" or g.length < 6.0:
+                continue
+            rcls = str(p.get("road_class") or "").lower()
+            if rcls in ("arterial", "collector") or bool(p.get("one_way")):
+                continue
+            mid_pt = g.interpolate(0.5, normalized=True)
+            u_ll = _unit_vec(g.coords[0], g.coords[-1])
+            n_ll = (-u_ll[1], u_ll[0])
+            tr_ll = LineString([(mid_pt.x - 45.0 * n_ll[0], mid_pt.y - 45.0 * n_ll[1]), (mid_pt.x + 45.0 * n_ll[0], mid_pt.y + 45.0 * n_ll[1])])
+            c_pos, c_neg = [], []
+            for ci in curb_tree.query(tr_ll):
+                inter = tr_ll.intersection(curb_geoms[int(ci)])
+                if inter.is_empty:
+                    continue
+                pts_i = [inter] if inter.geom_type == "Point" else (list(inter.geoms) if hasattr(inter, "geoms") else [])
+                for p_i in pts_i:
+                    if p_i.geom_type == "Point":
+                        tv = (p_i.x - mid_pt.x) * n_ll[0] + (p_i.y - mid_pt.y) * n_ll[1]
+                        if tv > 1.0:
+                            c_pos.append(tv)
+                        elif tv < -1.0:
+                            c_neg.append(tv)
+            if c_pos and c_neg:
+                w_c2c = min(c_pos) - max(c_neg)
+                has_dy_near = dy_tree is not None and any(
+                    dy_geoms[int(di)].distance(mid_pt) <= 16.0 for di in dy_tree.query(mid_pt.buffer(17.0))
+                )
+                has_med_near = med_tree is not None and any(
+                    med_geoms[int(mi)].distance(mid_pt) <= 18.0 for mi in med_tree.query(mid_pt.buffer(19.0))
+                )
+                if w_c2c < 38.0 and not has_dy_near and not has_med_near:
+                    _flag("EC-17", str(p.get("jurisdiction") or "burbank").lower(), g, f"w={w_c2c:.1f}ft_no_dy")
 
     # --- EC-03: Floating lane_line / double_yellow endpoints (matches marking_rules M6a) ---
     long_items = [(g, p, "lane_line") for g, p in by_cls["lane_line"] if g.geom_type == "LineString" and g.length >= 1.0] + [

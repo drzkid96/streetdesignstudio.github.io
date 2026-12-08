@@ -839,6 +839,86 @@ class ImageryAndCADContractTests(unittest.TestCase):
         min_x_ll = min(c[0] for c in kept_lls[0]["coords_2229"])
         self.assertGreaterEqual(min_x_ll, x0 + 47.0, f"Lane line stub still poked inside intersection: min_x={min_x_ll - x0}")
 
+    def test_round3_markings_node_overshoot_flared_vr1_ec07_ec17_and_stopbar_anchor(self) -> None:
+        from shapely.geometry import LineString, MultiLineString, Point, mapping as shp_map
+        from shapely.ops import transform as shp_tf
+        from pipeline.curb_recon.error_audit import run_edition_audit
+        from pipeline.curb_recon.marking_topology import apply_marking_topology_and_driveway_rules
+        from pipeline.jurisdictions.base import TO_4326_FROM_2229
+
+        x0, y0 = 6478000.0, 1898000.0
+
+        def _fl(fid: str, coords: list[tuple[float, float]], props: dict) -> dict:
+            g4 = shp_tf(TO_4326_FROM_2229, LineString(coords))
+            return {"type": "Feature", "id": fid, "properties": {"id": fid, "jurisdiction": "burbank", **props}, "geometry": shp_map(g4), "coords_2229": coords}
+
+        def _fpt(fid: str, xy: tuple[float, float], props: dict) -> dict:
+            g4 = shp_tf(TO_4326_FROM_2229, Point(*xy))
+            return {"type": "Feature", "id": fid, "properties": {"id": fid, "jurisdiction": "burbank", **props}, "geometry": shp_map(g4), "coords_2229": [xy]}
+
+        # 1. Node-overshoot invariant: east leg lane line (y=12, x in [45..180]) approaching 4-leg signal at (0, 0)
+        #    with ONLY a far-side west crosswalk at x=-38..-50 MUST NOT shoot across x=0 to touch the west crosswalk!
+        curbs = [
+            _fl("c_es", [(x0 + 30.0, y0 - 24.0), (x0 + 220.0, y0 - 24.0)], {"feature_class": "curb_face", "primitive": "line", "segment_id": "se"}),
+            _fl("c_en", [(x0 + 30.0, y0 + 24.0), (x0 + 220.0, y0 + 24.0)], {"feature_class": "curb_face", "primitive": "line", "segment_id": "se"}),
+            _fl("c_ws", [(x0 - 220.0, y0 - 24.0), (x0 - 30.0, y0 - 24.0)], {"feature_class": "curb_face", "primitive": "line", "segment_id": "sw"}),
+            _fl("c_wn", [(x0 - 220.0, y0 + 24.0), (x0 - 30.0, y0 + 24.0)], {"feature_class": "curb_face", "primitive": "line", "segment_id": "sw"}),
+        ]
+        xw_west = {
+            "type": "Feature",
+            "id": "xw_w",
+            "properties": {"id": "xw_w", "jurisdiction": "burbank", "kind": "crosswalk", "style": "two-line", "xw_type": "two-line", "segment_id": "sw"},
+            "geometry": shp_map(shp_tf(TO_4326_FROM_2229, MultiLineString([[(x0 - 38.0, y0 - 24.0), (x0 - 38.0, y0 + 24.0)], [(x0 - 50.0, y0 - 24.0), (x0 - 50.0, y0 + 24.0)]]))),
+            "multi_coords_2229": [[(x0 - 38.0, y0 - 24.0), (x0 - 38.0, y0 + 24.0)], [(x0 - 50.0, y0 - 24.0), (x0 - 50.0, y0 + 24.0)]],
+        }
+        ll_east = _fl("ll_e", [(x0 + 45.0, y0 + 12.0), (x0 + 180.0, y0 + 12.0)], {"kind": "lane_line", "segment_id": "se"})
+        # Also test stop bar 4.0 ft behind west crosswalk anchoring to same-segment DY 85 ft away!
+        sb_west = _fl("sb_w", [(x0 - 54.0, y0 - 2.0), (x0 - 54.0, y0 - 22.0)], {"kind": "limit_line", "segment_id": "sw", "control_type": "signal", "arm_nx": 0.0, "arm_ny": -1.0})
+        dy_west = _fl("dy_w", [(x0 - 135.0, y0), (x0 - 200.0, y0)], {"kind": "double_yellow", "segment_id": "sw"})
+        # Parked-car IV-R 4.5 ft from south curb on unstriped east leg -> MUST be dropped!
+        arr_park_bad = _fpt("arr_park", (x0 + 120.0, y0 - 19.5), {"kind": "mutcd_arrow", "arrow_kind": "right", "block": "CT-A24A-TYPE-IV-R", "rot": 180.0, "scale": 1.0, "segment_id": "se"})
+
+        lon_0, lat_0 = TO_4326_FROM_2229(x0, y0)
+        cm, _, _, _, _, _ = apply_marking_topology_and_driveway_rules(
+            curbs,
+            [],
+            [xw_west, ll_east, sb_west, dy_west, arr_park_bad],
+            [],
+            [],
+            [],
+            [{"intersection_id": "i_sig", "jurisdiction": "burbank", "lon": lon_0, "lat": lat_0, "arms": 4, "control_type": "signal"}],
+        )
+        kept_lls = [m for m in cm if m["properties"]["kind"] == "lane_line"]
+        self.assertEqual(len(kept_lls), 1)
+        self.assertGreater(min(c[0] for c in kept_lls[0]["coords_2229"]), x0 + 10.0, "East lane line overshot intersection center!")
+        kept_sbs = [m for m in cm if m["properties"]["kind"] == "limit_line"]
+        self.assertEqual(len(kept_sbs), 1, "Stop bar 4.0 ft behind crosswalk with same-segment DY 81 ft away should be kept!")
+        kept_dys = [m for m in cm if m["properties"]["kind"] == "double_yellow"]
+        self.assertEqual(len(kept_dys), 1)
+        self.assertLessEqual(LineString(kept_dys[0]["coords_2229"]).distance(LineString(kept_sbs[0]["coords_2229"])), 0.5)
+        kept_arrs = [m for m in cm if m["properties"]["kind"] == "mutcd_arrow"]
+        self.assertEqual(len(kept_arrs), 0, "False IV-R in unstriped curb parking strip (<6.5 ft from curb) must be dropped!")
+
+        # 2. EC-07 staircase-skewed crosswalk & EC-17 narrow residential phantom lane line caught by error_audit!
+        curbs_narrow = [
+            (LineString([(x0, y0 + 200.0), (x0 + 160.0, y0 + 200.0)]), {"jurisdiction": "burbank", "feature_class": "curb_face", "primitive": "line"}),
+            (LineString([(x0, y0 + 232.0), (x0 + 160.0, y0 + 232.0)]), {"jurisdiction": "burbank", "feature_class": "curb_face", "primitive": "line"}),
+        ]
+        # 5 staircase-skewed bars (bars run E-W along x, shifted 4 ft in x per 6 ft in y -> > 33 deg skew!)
+        stair_bars = [
+            LineString([(x0 + 20.0 + 4.0 * k, y0 + 203.0 + 6.0 * k), (x0 + 32.0 + 4.0 * k, y0 + 203.0 + 6.0 * k)])
+            for k in range(5)
+        ]
+        xw_stair = (MultiLineString(stair_bars), {"id": "xw_stair", "jurisdiction": "burbank", "kind": "crosswalk", "style": "continental"})
+        ll_phantom = (LineString([(x0 + 40.0, y0 + 216.0), (x0 + 140.0, y0 + 216.0)]), {"id": "ll_res", "jurisdiction": "burbank", "kind": "lane_line"})
+        aud = run_edition_audit(
+            {"curb": curbs_narrow, "medians": [], "markings": [xw_stair, ll_phantom], "ramps": [], "driveways": [], "sidewalks": [], "coverage": []},
+            "unit_r3",
+        )
+        self.assertGreater(aud["error_classes"]["EC-07"]["total"], 0, "EC-07 must catch staircase-skewed crosswalk!")
+        self.assertGreater(aud["error_classes"]["EC-17"]["total"], 0, "EC-17 must catch phantom narrow residential lane line!")
+
 
 if __name__ == "__main__":
     unittest.main()
+

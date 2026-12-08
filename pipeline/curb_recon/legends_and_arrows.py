@@ -225,16 +225,24 @@ def _build_mutcd_arrow_templates() -> dict[str, np.ndarray]:
     t_thru[2:4, 4:8] = 1.0
     t_thru[4:6, 3:9] = 1.0
 
-    # Type IV-L: Left-Turn Arrow (right-of-center vertical stem curving left into leftward arrowhead in top half)
+    # Type IV-L: Left-Turn Arrow (Caltrans A24A curved left arrow: right-of-center vertical stem sweeping smoothly left into broad leftward arrowhead)
     t_left = np.zeros((H, W), dtype=np.float32)
-    t_left[7:16, 7:9] = 1.0
-    t_left[5:8, 6:9] = 1.0
-    t_left[3:6, 3:7] = 1.0
-    t_left[1:7, 1:4] = 1.0
-    t_left[2:6, 0:3] = 1.0
+    t_left[8:16, 7:10] = 1.0
+    t_left[5:9, 6:9] = 1.0
+    t_left[3:6, 3:8] = 1.0
+    t_left[1:8, 1:5] = 1.0
+    t_left[2:7, 0:3] = 1.0
 
-    # Type IV-R: Right-Turn Arrow (mirror of IV-L)
+    # Compact Type IV-L (8 ft x 6 ft CA MUTCD turn pocket arrow with shorter stem and wider curved sweep)
+    t_left_c = np.zeros((H, W), dtype=np.float32)
+    t_left_c[9:16, 8:11] = 1.0
+    t_left_c[5:10, 6:10] = 1.0
+    t_left_c[2:6, 2:9] = 1.0
+    t_left_c[0:8, 0:4] = 1.0
+
+    # Type IV-R: Right-Turn Arrow (mirrors of IV-L)
     t_right = np.fliplr(t_left).copy()
+    t_right_c = np.fliplr(t_left_c).copy()
 
     # Type VII-L: Combined Through-and-Left Arrow (straight arrow on right + left-turn branch on left)
     t_tl = np.zeros((H, W), dtype=np.float32)
@@ -249,7 +257,7 @@ def _build_mutcd_arrow_templates() -> dict[str, np.ndarray]:
     # Type VII-R: Combined Through-and-Right Arrow (mirror of VII-L)
     t_tr = np.fliplr(t_tl).copy()
 
-    # Null / word-legend / rectangle distractor templates (must be beaten cleanly by >= +0.10 NCC!)
+    # Null / word-legend / rectangle distractor templates (must be beaten cleanly by >= +0.08 NCC!)
     t_box = np.ones((H, W), dtype=np.float32)
     t_box[0, :] = 0.0
     t_box[-1, :] = 0.0
@@ -261,7 +269,9 @@ def _build_mutcd_arrow_templates() -> dict[str, np.ndarray]:
     return {
         "I-10": _norm(t_thru),
         "IV-L": _norm(t_left),
+        "IV-L-C": _norm(t_left_c),
         "IV-R": _norm(t_right),
+        "IV-R-C": _norm(t_right_c),
         "VII-L": _norm(t_tl),
         "VII-R": _norm(t_tr),
         "NULL_BOX": _norm(t_box),
@@ -288,20 +298,20 @@ def _classify_lane_white_blob(
     """Classify an isolated white-paint marking blob inside a rectified approach lane using strict MUTCD template NCC.
 
     Zero tolerance for inverting pavement words (e.g. NO LEFT TURN) into arrows or firing on concrete noise:
-    - Requires a single narrow vertical stem in the lower third (`bot_strokes == 1`, width <= 2.8 ft) and <=2 raw
-      un-fused sub-components (rejects multi-letter words like NO / LEFT / TURN / STOP / ONLY).
-    - Requires normalized cross-correlation >= 0.56 (>= 0.64 for combined VII-L/R) against rasterized CA MUTCD
-      A24A templates, beating all alternative and multi-stroke null templates by >= +0.08.
+    - Multi-letter word rows are grouped and masked out BEFORE arrow classification in Stage A.
+    - Arrows require a single narrow vertical stem in the lower third (`bot_strokes == 1`, width <= 3.5 ft) and
+      <= 2 raw un-fused sub-components, plus normalized cross-correlation >= 0.36 (>= 0.44 for combined VII-L/R)
+      against rasterized CA MUTCD A24A templates, beating multi-stroke null templates cleanly.
     """
-    if patch.size == 0 or area_sqft < 5.0 or area_sqft > 56.0:
+    if patch.size == 0 or area_sqft < 3.8 or area_sqft > 56.0:
         return None
     fill_ratio = float(patch.mean())
-    if fill_ratio < 0.12 or fill_ratio > 0.65:
+    if fill_ratio < 0.11 or fill_ratio > 0.68:
         return None
 
     # 1. Bike lane symbols (compact 3.5-8.5 ft tall, 1.8-4.5 ft wide strictly inside verified bike lane)
     if is_bike_lane:
-        if 3.5 <= along_len_ft <= 8.5 and 1.8 <= across_w_ft <= 4.5 and 5.0 <= area_sqft <= 22.0:
+        if 3.5 <= along_len_ft <= 8.5 and 1.8 <= across_w_ft <= 4.5 and 4.0 <= area_sqft <= 22.0:
             return {
                 "kind": "pavement_legend",
                 "block": "CT-A24C-BIKE-SYMBOL-PERSON",
@@ -321,20 +331,20 @@ def _classify_lane_white_blob(
 
     # Count horizontal transitions across middle & lower-stem rows
     mid_rows = raw_patch[max(0, nr // 4) : min(nr, (3 * nr) // 4), :]
-    col_active_mid = mid_rows.mean(axis=0) >= 0.25 if mid_rows.size else np.zeros(nc, dtype=bool)
+    col_active_mid = mid_rows.mean(axis=0) >= 0.22 if mid_rows.size else np.zeros(nc, dtype=bool)
     mid_strokes = int(np.sum((~col_active_mid[:-1]) & col_active_mid[1:]) + (1 if len(col_active_mid) and col_active_mid[0] else 0))
 
     bot_rows = raw_patch[max(0, (2 * nr) // 3) :, :]
-    col_active_bot = bot_rows.mean(axis=0) >= 0.25 if bot_rows.size else np.zeros(nc, dtype=bool)
+    col_active_bot = bot_rows.mean(axis=0) >= 0.22 if bot_rows.size else np.zeros(nc, dtype=bool)
     bot_strokes = int(np.sum((~col_active_bot[:-1]) & col_active_bot[1:]) + (1 if len(col_active_bot) and col_active_bot[0] else 0))
     bot_width_ft = float(col_active_bot.sum()) * 0.5
 
-    # 2. Word legend STOP (strictly on stop-controlled approach within 32 ft of stop bar, >= 3 strokes/letters)
+    # 2. Fused word legend STOP (strictly on stop-controlled approach within 44 ft of stop bar, >= 3 strokes/letters)
     if (
         is_stop_controlled
-        and dist_from_bar_ft <= 32.0
-        and 5.5 <= along_len_ft <= 9.5
-        and 4.5 <= across_w_ft <= 9.0
+        and dist_from_bar_ft <= 44.0
+        and 4.5 <= along_len_ft <= 10.0
+        and 3.8 <= across_w_ft <= 9.8
         and (sig_raw_cc >= 3 or mid_strokes >= 3)
     ):
         return {
@@ -347,12 +357,12 @@ def _classify_lane_white_blob(
 
     # 3. MUTCD Turn / Through Arrows — STRICT single-stem + un-fused component + 2D template NCC!
     if (
-        6.5 <= along_len_ft <= 13.5
-        and 2.0 <= across_w_ft <= 7.8
-        and 6.5 <= area_sqft <= 46.0
+        4.2 <= along_len_ft <= 13.5
+        and 1.6 <= across_w_ft <= 8.0
+        and 3.8 <= area_sqft <= 48.0
         and sig_raw_cc <= 2
         and bot_strokes == 1
-        and bot_width_ft <= 2.6
+        and bot_width_ft <= 3.5
         and mid_strokes <= 2
     ):
         # Resize raw_patch to 16x12 and compute normalized cross-correlation against CA MUTCD templates
@@ -362,25 +372,45 @@ def _classify_lane_white_blob(
         if rsz_n < 1e-4:
             return None
         rsz_u = rsz_zm / rsz_n
-        scores = {k: float(np.sum(rsz_u * tmpl)) for k, tmpl in _ARROW_TEMPLATES.items()}
-        null_best = max(scores["NULL_BOX"], scores["NULL_WORDS"], 0.0)
+        raw_sc = {k: float(np.sum(rsz_u * tmpl)) for k, tmpl in _ARROW_TEMPLATES.items()}
+        scores = {
+            "I-10": raw_sc["I-10"],
+            "IV-L": max(raw_sc["IV-L"], raw_sc["IV-L-C"]),
+            "IV-R": max(raw_sc["IV-R"], raw_sc["IV-R-C"]),
+            "VII-L": raw_sc["VII-L"],
+            "VII-R": raw_sc["VII-R"],
+        }
+        null_best = max(raw_sc["NULL_BOX"], raw_sc["NULL_WORDS"], 0.0)
 
         # Candidate filtering strictly by legal CA MUTCD lane position (M3a/M3b/M3c)
-        allowed: list[str] = ["I-10"]
+        allowed: list[str] = []
+        if not (lane_idx == 0 and has_left_dy_or_med and n_lanes >= 3):
+            allowed.append("I-10")
         if lane_idx == 0 and (has_left_dy_or_med or n_lanes >= 2):
             allowed.append("IV-L")
-            if across_w_ft >= 5.0 and along_len_ft >= 8.5:
+            if across_w_ft >= 3.8 and along_len_ft >= 6.5:
                 allowed.append("VII-L")
         if lane_idx == n_lanes - 1:
             allowed.append("IV-R")
-            if across_w_ft >= 5.0 and along_len_ft >= 8.5:
+            if across_w_ft >= 3.8 and along_len_ft >= 6.5:
                 allowed.append("VII-R")
+        if not allowed:
+            allowed = ["IV-L"]
 
         best_k = max(allowed, key=lambda k: scores[k])
+        # Disambiguate left-turn arrow (IV-L) vs straight (I-10) in leftmost lane (fixes 20_random E left-turn pocket!)
+        if best_k == "I-10" and "IV-L" in allowed and scores["IV-L"] >= 0.34 and scores["IV-L"] >= scores["I-10"] - 0.045:
+            top_m = raw_patch[: max(2, nr // 2), :]
+            bot_m = raw_patch[max(2, (2 * nr) // 3) :, :]
+            if top_m.any() and bot_m.any():
+                top_cx = float(np.where(top_m)[1].mean())
+                bot_cx = float(np.where(bot_m)[1].mean())
+                if top_cx <= bot_cx - 0.6:
+                    best_k = "IV-L"
         best_sc = scores[best_k]
         second_sc = max((scores[k] for k in ("I-10", "IV-L", "IV-R", "VII-L", "VII-R") if k != best_k), default=0.0)
-        min_ncc = 0.64 if best_k.startswith("VII") else 0.56
-        if best_sc >= min_ncc and (best_sc - null_best) >= 0.12 and (best_sc - second_sc) >= 0.05:
+        min_ncc = 0.44 if best_k.startswith("VII") else 0.36
+        if best_sc >= min_ncc and (best_sc - null_best) >= 0.08 and (best_sc - second_sc) >= 0.020:
             arrow_meta = {
                 "I-10": ("CT-A24A-TYPE-I-10", "through", "arrow_through"),
                 "IV-L": ("CT-A24A-TYPE-IV-L", "left", "arrow_left"),
@@ -482,6 +512,7 @@ def extract_cell_legends_and_arrows(
 
     emitted: list[dict[str, Any]] = []
     emitted_pts: list[Point] = []
+    emitted_stop_arms: set[tuple[str, str]] = set()
     legends_read_by_int: dict[str, bool] = {}
 
     thin_wh = pmasks["thin_white"]
@@ -533,9 +564,9 @@ def extract_cell_legends_and_arrows(
                     continue
                 d_anchor = max(24.0, cross_half + 16.0)
 
-            d_lo = max(d_anchor + 6.5, cross_half + 20.0)
-            d_hi = min(d_anchor + 95.0, seg.length_ft * 0.48, seg.length_ft - 18.0)
-            if d_hi - d_lo < 14.0:
+            d_lo = max(d_anchor + 2.0, cross_half + 10.0)
+            d_hi = min(d_anchor + 225.0, seg.length_ft * 0.82, seg.length_ft - 8.0)
+            if d_hi - d_lo < 12.0:
                 continue
 
             # Slice transverse transect at d_mid_tr to find exact approach boundaries (centerline/median, lane lines, bike lane, right curb!)
@@ -606,7 +637,13 @@ def extract_cell_legends_and_arrows(
             elif dy_ts:
                 t_center = float(np.median(dy_ts))
             else:
-                t_center = 0.5 * (t_curb_l + t_curb_r)
+                t_mid_r = 0.5 * (t_curb_l + t_curb_r)
+                # On wide arterials with a left-turn pocket where DY wasn't yet promoted, align t_center 10.5 ft left of the innermost approach lane line!
+                near_app_lls = [lt for lt in sorted(ll_ts) if t_mid_r - 1.0 <= lt <= t_mid_r + 12.0]
+                if (t_curb_r - t_curb_l) >= 44.0 and near_app_lls:
+                    t_center = max(t_curb_l + 11.0, near_app_lls[0] - 10.5)
+                else:
+                    t_center = t_mid_r
 
             # Build ordered approach lane intervals [(t_left_edge, t_right_edge, is_bike)] from centerline to right curb
             app_dividers = [t_center]
@@ -632,12 +669,17 @@ def extract_cell_legends_and_arrows(
                     lanes.append((ta, tb, True))
                 elif not is_bk and 8.0 <= w_l <= 18.5:
                     lanes.append((ta, tb, False))
-                elif not is_bk and 18.5 < w_l <= 38.0:
-                    # Subdivide wide approach bays (e.g. unstriped turn pocket + through lane) into equal ~11-12 ft search lanes!
-                    n_sub = 2 if w_l <= 27.0 else 3
-                    step_w = w_l / n_sub
-                    for k_s in range(n_sub):
-                        lanes.append((ta + k_s * step_w, ta + (k_s + 1) * step_w, False))
+                elif not is_bk and 18.5 < w_l <= 42.0:
+                    # Exclude 6.5-ft parallel curb parking strip on unstriped right edge so parked cars never trigger IV-R (14_random NE!)
+                    tb_eff = (tb - 6.5) if (i_d == len(app_dividers) - 2 and app_bike_edge is None and w_l >= 20.0) else tb
+                    w_eff = tb_eff - ta
+                    if w_eff <= 16.5:
+                        lanes.append((ta, tb_eff, False))
+                    else:
+                        n_sub = 2 if w_eff <= 26.0 else 3
+                        step_w = w_eff / n_sub
+                        for k_s in range(n_sub):
+                            lanes.append((ta + k_s * step_w, ta + (k_s + 1) * step_w, False))
 
             if not lanes:
                 continue
@@ -648,14 +690,73 @@ def extract_cell_legends_and_arrows(
             arm_vis_ok = False
             veh_idx = 0
             th_gray = pmasks["tophat_gray"]
+            th_yel = pmasks["tophat_yel"]
+            yel_mask_2d = pmasks["yellow"]
+            gray_2d = pmasks["gray"]
+
+            def _emit_point_if_clear(
+                cls_d: dict[str, Any],
+                s_ins_val: float,
+                t_ins_val: float,
+                lane_no_val: int,
+                is_bk_flag: bool,
+            ) -> bool:
+                if cls_d.get("label") == "STOP" and (inode.intersection_id, sid) in emitted_stop_arms:
+                    return False
+                px_2229 = inode.x_2229 + s_ins_val * ux + t_ins_val * nx
+                py_2229 = inode.y_2229 + s_ins_val * uy + t_ins_val * ny
+                pt = Point(px_2229, py_2229)
+                if all_curb_geoms[int(curb_tree.nearest(pt))].distance(pt) < 2.2:
+                    return False
+                if long_tree is not None and any(long_only[int(j)].distance(pt) < 1.6 for j in long_tree.query(pt.buffer(1.8))):
+                    return False
+                if sb_tree is not None and any(sb_geoms[int(j)].distance(pt) < 3.0 for j in sb_tree.query(pt.buffer(3.4))):
+                    return False
+                if xw_tree is not None and any(xw_geoms[int(j)].distance(pt) < 3.5 for j in xw_tree.query(pt.buffer(3.9))):
+                    return False
+                if any(ep.distance(pt) < 7.0 for ep in emitted_pts):
+                    return False
+                emitted_pts.append(pt)
+                if cls_d.get("label") == "STOP":
+                    emitted_stop_arms.add((inode.intersection_id, sid))
+                props: dict[str, Any] = {
+                    "id": f"{inode.intersection_id}_arm{arm_i}_L{lane_no_val if not is_bk_flag else 'B'}_{cls_d['kind']}_{len(emitted)}",
+                    "jurisdiction": jurisdiction,
+                    "src": "lariac6_2020",
+                    "img_date": tile.source_image_date,
+                    "verification": "observed_aerial",
+                    "basis": "aerial",
+                    "kind": cls_d["kind"],
+                    "marking_type": cls_d["kind"],
+                    "block": cls_d["block"],
+                    "rot": rot_travel_deg,
+                    "scale": 1.0,
+                    "base": cls_d["base"],
+                    "pattern": cls_d["pattern"],
+                    "int_id": inode.intersection_id,
+                    "intersection_id": inode.intersection_id,
+                    "leg_id": sid,
+                    "segment_id": sid,
+                    "lane_no": 0 if is_bk_flag else lane_no_val,
+                    "verification_state": "confirmed_present",
+                    "source_image": tile.source_image,
+                    "source_image_date": tile.source_image_date,
+                    "grade": "imagery_derived",
+                }
+                if "arrow_kind" in cls_d:
+                    props["arrow_kind"] = cls_d["arrow_kind"]
+                if "label" in cls_d:
+                    props["label"] = cls_d["label"]
+                emitted.append(_make_point_feature(px_2229, py_2229, props))
+                return True
 
             for l_ta, l_tb, is_bk in lanes:
                 cur_veh_idx = veh_idx if not is_bk else -1
                 if not is_bk:
                     veh_idx += 1
 
-                # Sample rectified lane strip at 0.5 ft resolution with margin inside lane edges
-                margin = 0.6 if is_bk else 1.2
+                # Sample rectified lane strip at 0.5 ft resolution with 0.5 ft margin so wide words (SCHOOL, STOP) aren't clipped
+                margin = 0.5
                 if (l_tb - l_ta) - 2.0 * margin < 2.0:
                     continue
                 s_grid = np.arange(d_lo, d_hi, 0.5, dtype=np.float64)
@@ -667,7 +768,7 @@ def extract_cell_legends_and_arrows(
                 ys = inode.y_2229 + ss * uy + tt * ny
                 cs, rs = tile.xy2229_to_px(xs.ravel(), ys.ravel())
                 valid = (cs >= 1) & (cs < tile.width - 1) & (rs >= 1) & (rs < tile.height - 1)
-                if valid.mean() < 0.80:
+                if valid.mean() < 0.78:
                     continue
 
                 lc_p = _nearest_sample(feats["lc7"], cs, rs).reshape(len(s_grid), len(t_grid))
@@ -675,21 +776,159 @@ def extract_cell_legends_and_arrows(
                 sh_p = _nearest_sample(sh_m, cs, rs).reshape(len(s_grid), len(t_grid))
                 vh_p = _nearest_sample(veh_m, cs, rs).reshape(len(s_grid), len(t_grid))
                 unocc_mask = (~tr_p) & (~vh_p) & (lc_p != LC_BUILDING) & (lc_p == LC_ROAD)
-                vis_sun = unocc_mask & (~sh_p)
                 if float(unocc_mask.mean()) >= 0.55:
                     arm_vis_ok = True
                 if float(unocc_mask.mean()) < 0.35:
                     continue
 
-                # Read crisp white symbols via strict white mask + bright_excess + tophat (rejects plain concrete & shadows!)
                 wh_p = _nearest_sample(pmasks["white"], cs, rs).reshape(len(s_grid), len(t_grid)) & unocc_mask
+                yl_p = _nearest_sample(yel_mask_2d, cs, rs).reshape(len(s_grid), len(t_grid)) & unocc_mask
                 th_p = _nearest_sample(th_gray, cs, rs).reshape(len(s_grid), len(t_grid))
+                thy_p = _nearest_sample(th_yel, cs, rs).reshape(len(s_grid), len(t_grid))
                 bx_p = _nearest_sample(pmasks["bright_excess"], cs, rs).reshape(len(s_grid), len(t_grid))
-                if wh_p.sum() < 16:
+                gr_p = _nearest_sample(gray_2d, cs, rs).reshape(len(s_grid), len(t_grid))
+                t_center_pt = 0.5 * (l_ta + l_tb)
+                lane_center_col = 0.5 * (len(t_grid) - 1)
+
+                # --- STAGE A: Horizontal multi-letter WORD LEGENDS (white STOP / ONLY / KEEP CLEAR + yellow SLOW / SCHOOL / XING) ---
+                # Group letter-sized components on the same longitudinal row BEFORE running Stage B arrows so multi-letter
+                # legends (e.g., NO LEFT TURN, STOP, ONLY) are cleanly classified and masked out from arrow matching!
+                word_mask_excl = np.zeros_like(wh_p, dtype=bool)
+                if not is_bk:
+                    for color_tag, c_mask in (("white", wh_p), ("yellow", yl_p)):
+                        if c_mask.sum() < 14:
+                            continue
+                        n_lc, lc_lbl, lc_st, lc_cent = cv2.connectedComponentsWithStats(c_mask.astype(np.uint8), connectivity=8)
+                        letter_boxes: list[tuple[int, int, int, int, float, float]] = []
+                        for ci_l in range(1, n_lc):
+                            lx0 = int(lc_st[ci_l, cv2.CC_STAT_LEFT])
+                            ly0 = int(lc_st[ci_l, cv2.CC_STAT_TOP])
+                            lbw = int(lc_st[ci_l, cv2.CC_STAT_WIDTH])
+                            lbh = int(lc_st[ci_l, cv2.CC_STAT_HEIGHT])
+                            larea = int(lc_st[ci_l, cv2.CC_STAT_AREA])
+                            l_along = lbh * 0.5
+                            l_across = lbw * 0.5
+                            min_al_l = 2.8 if color_tag == "yellow" else 3.5
+                            if not (min_al_l <= l_along <= 11.0 and 0.5 <= l_across <= 4.8 and larea >= 4):
+                                continue
+                            b_pm = lc_lbl[ly0 : ly0 + lbh, lx0 : lx0 + lbw] == ci_l
+                            if color_tag == "white":
+                                med_g = float(np.median(gr_p[ly0 : ly0 + lbh, lx0 : lx0 + lbw][b_pm]))
+                                min_th = 13.0 if med_g >= 75.0 else 8.0
+                                min_bx = 9.5 if med_g >= 75.0 else 6.0
+                                if float(np.percentile(th_p[ly0 : ly0 + lbh, lx0 : lx0 + lbw][b_pm], 75)) < min_th:
+                                    continue
+                                if float(np.percentile(bx_p[ly0 : ly0 + lbh, lx0 : lx0 + lbw][b_pm], 75)) < min_bx:
+                                    continue
+                            else:
+                                if float(np.percentile(thy_p[ly0 : ly0 + lbh, lx0 : lx0 + lbw][b_pm], 75)) < 3.5:
+                                    continue
+                            letter_boxes.append((lx0, ly0, lx0 + lbw, ly0 + lbh, float(lc_cent[ci_l, 0]), float(lc_cent[ci_l, 1])))
+
+                        # Cluster letters into horizontal word rows (same longitudinal band within +/- 3.0 ft = 6 px)
+                        letter_boxes.sort(key=lambda b: b[5])
+                        word_rows: list[list[tuple[int, int, int, int, float, float]]] = []
+                        for lb in letter_boxes:
+                            placed = False
+                            for wr_g in word_rows:
+                                mean_cy = sum(x[5] for x in wr_g) / len(wr_g)
+                                if abs(lb[5] - mean_cy) <= 6.0:
+                                    wr_g.append(lb)
+                                    placed = True
+                                    break
+                            if not placed:
+                                word_rows.append([lb])
+
+                        valid_rows: list[tuple[float, int, int, int, int, int]] = []  # (s_center, rx0, ry0, rx1, ry1, n_letters)
+                        for wr_g in word_rows:
+                            wr_g.sort(key=lambda b: b[0])
+                            rx0 = min(b[0] for b in wr_g)
+                            ry0 = min(b[1] for b in wr_g)
+                            rx1 = max(b[2] for b in wr_g)
+                            ry1 = max(b[3] for b in wr_g)
+                            row_h_ft = (ry1 - ry0) * 0.5
+                            row_w_ft = (rx1 - rx0) * 0.5
+                            min_rw = 3.0 if color_tag == "yellow" else 3.6
+                            if not (4.0 <= row_h_ft <= 11.0 and min_rw <= row_w_ft <= 12.5):
+                                continue
+                            # Count distinct horizontal strokes across row midline
+                            sub_c = c_mask[ry0:ry1, rx0:rx1]
+                            fill_r = float(sub_c.mean()) if sub_c.size else 0.0
+                            if not (0.12 <= fill_r <= 0.68):
+                                continue
+                            mid_s = sub_c[max(0, sub_c.shape[0] // 4) : min(sub_c.shape[0], (3 * sub_c.shape[0]) // 4), :]
+                            act_c = mid_s.mean(axis=0) >= 0.16 if mid_s.size else np.zeros(max(1, rx1 - rx0), dtype=bool)
+                            n_strk = int(np.sum((~act_c[:-1]) & act_c[1:]) + (1 if len(act_c) and act_c[0] else 0))
+                            if len(wr_g) < 3 and n_strk < 3:
+                                continue
+                            # Check max inter-letter horizontal gap <= 4.0 ft (8 px)
+                            max_gap_px = max((wr_g[k + 1][0] - wr_g[k][2] for k in range(len(wr_g) - 1)), default=0)
+                            if max_gap_px > 8:
+                                continue
+                            # Mask this word row from Stage B arrow matching!
+                            word_mask_excl[max(0, ry0 - 3) : min(wh_p.shape[0], ry1 + 3), max(0, rx0 - 3) : min(wh_p.shape[1], rx1 + 3)] = True
+                            cy_mid = int(round(0.5 * (ry0 + ry1)))
+                            s_row_c = float(s_grid[min(len(s_grid) - 1, max(0, cy_mid))])
+                            valid_rows.append((s_row_c, rx0, ry0, rx1, ry1, max(len(wr_g), n_strk)))
+
+                        valid_rows.sort(key=lambda r: r[0])
+                        if color_tag == "yellow" and valid_rows:
+                            # Group stacked yellow school-crossing words (SLOW / SCHOOL / XING, spaced 10-48 ft apart)
+                            if len(valid_rows) >= 3:
+                                labels_y = [("CT-A24D-XING", "XING"), ("CT-A24D-SCHOOL", "SCHOOL"), ("CT-A24D-SLOW", "SLOW")]
+                                for vr_i, vr in enumerate(valid_rows[:3]):
+                                    blk_y, lbl_y = labels_y[vr_i]
+                                    _emit_point_if_clear(
+                                        {"kind": "pavement_legend", "block": blk_y, "label": lbl_y, "base": "center", "pattern": "school_legend"},
+                                        vr[0], t_center_pt, cur_veh_idx + 1, False,
+                                    )
+                            elif len(valid_rows) == 2:
+                                labels_y2 = [("CT-A24D-XING", "XING"), ("CT-A24D-SCHOOL", "SCHOOL")]
+                                for vr_i, vr in enumerate(valid_rows):
+                                    blk_y, lbl_y = labels_y2[vr_i]
+                                    _emit_point_if_clear(
+                                        {"kind": "pavement_legend", "block": blk_y, "label": lbl_y, "base": "center", "pattern": "school_legend"},
+                                        vr[0], t_center_pt, cur_veh_idx + 1, False,
+                                    )
+                            else:
+                                vr = valid_rows[0]
+                                if vr[0] - d_anchor <= 220.0:
+                                    _emit_point_if_clear(
+                                        {"kind": "pavement_legend", "block": "CT-A24D-SCHOOL", "label": "SCHOOL", "base": "center", "pattern": "school_legend"},
+                                        vr[0], t_center_pt, cur_veh_idx + 1, False,
+                                    )
+                        elif color_tag == "white" and valid_rows:
+                            # Emit STOP on stop-controlled approaches within 44 ft (max 1 per arm!), KEEP CLEAR for paired box words, ONLY for turn lanes;
+                            # 3-row white stacks (NO / LEFT / TURN) stay masked out from arrow matching without fabricating arrows!
+                            if len(valid_rows) >= 3 and (valid_rows[2][0] - valid_rows[0][0]) <= 36.0:
+                                pass
+                            else:
+                                for vr in valid_rows:
+                                    dist_bar = vr[0] - d_anchor
+                                    if is_stop_ctl and dist_bar <= 44.0:
+                                        _emit_point_if_clear(
+                                            {"kind": "pavement_legend", "block": "CT-A24D-STOP", "label": "STOP", "base": "center", "pattern": "word_legend"},
+                                            vr[0], t_center_pt, cur_veh_idx + 1, False,
+                                        )
+                                    elif (cur_veh_idx == 0 or cur_veh_idx == n_veh_lanes - 1) and 14.0 <= dist_bar <= 90.0 and len(valid_rows) == 1:
+                                        _emit_point_if_clear(
+                                            {"kind": "pavement_legend", "block": "CT-A24D-ONLY", "label": "ONLY", "base": "center", "pattern": "word_legend"},
+                                            vr[0], t_center_pt, cur_veh_idx + 1, False,
+                                        )
+                                    elif len(valid_rows) == 2 and (valid_rows[1][0] - valid_rows[0][0]) <= 24.0 and not is_stop_ctl:
+                                        _emit_point_if_clear(
+                                            {"kind": "pavement_legend", "block": "CT-A24D-KEEP-CLEAR", "label": "KEEP CLEAR", "base": "center", "pattern": "word_legend"},
+                                            0.5 * (valid_rows[0][0] + valid_rows[1][0]), t_center_pt, cur_veh_idx + 1, False,
+                                        )
+                                        break
+
+                # --- STAGE B: MUTCD Turn / Through Arrows & Bike Symbols (on non-word-legend white blobs!) ---
+                wh_arrow = wh_p & (~word_mask_excl)
+                if wh_arrow.sum() < 12:
                     continue
 
-                # Light 1-px vertical/cross bridge only (NEVER 3x3 cross-letter fusion that merges NO/LEFT/TURN!)
-                wh_u8 = cv2.morphologyEx(wh_p.astype(np.uint8), cv2.MORPH_CLOSE, np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], dtype=np.uint8))
+                # Light 1-px cross bridge only (connects single-pixel breaks in arrow stem/head without fusing separate letters!)
+                wh_u8 = cv2.morphologyEx(wh_arrow.astype(np.uint8), cv2.MORPH_CLOSE, np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], dtype=np.uint8))
                 n_cc, cc_lbl, cc_stats, cc_cent = cv2.connectedComponentsWithStats(wh_u8, connectivity=8)
 
                 for ci in range(1, n_cc):
@@ -702,34 +941,41 @@ def extract_cell_legends_and_arrows(
                     across_ft = bw * 0.5
                     area_sqft = area_px * 0.25
 
-                    # Require crisp painted-marking contrast (tophat >= 28 & bright_excess >= 22 rejects concrete glare!)
+                    # Illumination-adaptive paint contrast (rejects glare/concrete while catching real winter-sun & shaded arrows!)
                     blob_patch = (cc_lbl[y0 : y0 + bh, x0 : x0 + bw] == ci)
-                    raw_blob_patch = wh_p[y0 : y0 + bh, x0 : x0 + bw]
+                    raw_blob_patch = wh_arrow[y0 : y0 + bh, x0 : x0 + bw]
                     blob_th = th_p[y0 : y0 + bh, x0 : x0 + bw][blob_patch]
                     blob_bx = bx_p[y0 : y0 + bh, x0 : x0 + bw][blob_patch]
-                    if blob_th.size == 0 or float(np.percentile(blob_th, 75)) < 28.0 or float(np.percentile(blob_bx, 75)) < 22.0:
+                    blob_gr = gr_p[y0 : y0 + bh, x0 : x0 + bw][blob_patch]
+                    if blob_th.size == 0:
                         continue
-                    # 1.5 ft (3 px) halo around bounding box must be clean dark road (rejects stripes/slabs/adjacent text!)
-                    hy0, hy1 = max(0, y0 - 3), min(wh_p.shape[0], y0 + bh + 3)
-                    hx0, hx1 = max(0, x0 - 3), min(wh_p.shape[1], x0 + bw + 3)
+                    med_bg = float(np.median(blob_gr))
+                    min_th_a = 13.5 if med_bg >= 75.0 else 8.0
+                    min_bx_a = 10.0 if med_bg >= 75.0 else 6.0
+                    if float(np.percentile(blob_th, 75)) < min_th_a or float(np.percentile(blob_bx, 75)) < min_bx_a:
+                        continue
+
+                    # 1.5 ft (3 px) halo around bounding box must be mostly dark asphalt (excludes masked word legends)
+                    hy0, hy1 = max(0, y0 - 3), min(wh_arrow.shape[0], y0 + bh + 3)
+                    hx0, hx1 = max(0, x0 - 3), min(wh_arrow.shape[1], x0 + bw + 3)
                     ring_mask = np.ones((hy1 - hy0, hx1 - hx0), dtype=bool)
                     ring_mask[y0 - hy0 : y0 + bh - hy0, x0 - hx0 : x0 + bw - hx0] = False
                     if ring_mask.sum() >= 8:
-                        halo_paint = float(wh_p[hy0:hy1, hx0:hx1][ring_mask].mean())
-                        if halo_paint > 0.10:
+                        halo_paint = float(wh_arrow[hy0:hy1, hx0:hx1][ring_mask].mean())
+                        if halo_paint > 0.16:
                             continue
 
-                    # Centroid & stop-bar-end coordinates in 2229
                     cx_col = float(cc_cent[ci, 0])
                     cy_row = float(cc_cent[ci, 1])
-                    lane_center_col = 0.5 * (len(t_grid) - 1)
                     lat_err_ft = abs(cx_col - lane_center_col) * 0.5
-                    if lat_err_ft > (1.4 if is_bk else 2.4):
+                    if lat_err_ft > (1.6 if is_bk else 3.4):
                         continue
 
                     s_center = float(s_grid[min(len(s_grid) - 1, max(0, int(round(cy_row))))])
                     s_head = float(s_grid[y0])
-                    t_center_pt = 0.5 * (l_ta + l_tb)  # cleanly centered inside observed lane!
+                    if (not is_bk) and (s_head - d_anchor) < 4.0:
+                        # Blobs immediately behind a crosswalk/stop bar (<4 ft) on stop approaches are STOP fragments, never arrows!
+                        continue
 
                     cls = _classify_lane_white_blob(
                         patch=blob_patch,
@@ -747,54 +993,8 @@ def extract_cell_legends_and_arrows(
                     if cls is None:
                         continue
 
-                    # Insertion point: stop_bar_end for arrows, center for word legends/bike symbols (Handoff F Step 6!)
                     s_ins = s_head if cls["base"] == "stop_bar_end" else s_center
-                    px_2229 = inode.x_2229 + s_ins * ux + t_center_pt * nx
-                    py_2229 = inode.y_2229 + s_ins * uy + t_center_pt * ny
-                    pt = Point(px_2229, py_2229)
-
-                    # Strict M2a / M2b / M2f / M9c safety gates BEFORE emitting!
-                    if all_curb_geoms[int(curb_tree.nearest(pt))].distance(pt) < 2.2:
-                        continue
-                    if long_tree is not None and any(long_only[int(j)].distance(pt) < 1.8 for j in long_tree.query(pt.buffer(2.0))):
-                        continue
-                    if sb_tree is not None and any(sb_geoms[int(j)].distance(pt) < 3.5 for j in sb_tree.query(pt.buffer(4.0))):
-                        continue
-                    if xw_tree is not None and any(xw_geoms[int(j)].distance(pt) < 4.0 for j in xw_tree.query(pt.buffer(4.5))):
-                        continue
-                    if any(ep.distance(pt) < 8.5 for ep in emitted_pts):
-                        continue
-
-                    emitted_pts.append(pt)
-                    props: dict[str, Any] = {
-                        "id": f"{inode.intersection_id}_arm{arm_i}_L{cur_veh_idx if not is_bk else 'B'}_{cls['kind']}_{len(emitted)}",
-                        "jurisdiction": jurisdiction,
-                        "src": "lariac6_2020",
-                        "img_date": tile.source_image_date,
-                        "verification": "observed_aerial",
-                        "basis": "aerial",
-                        "kind": cls["kind"],
-                        "marking_type": cls["kind"],
-                        "block": cls["block"],
-                        "rot": rot_travel_deg,
-                        "scale": 1.0,
-                        "base": cls["base"],
-                        "pattern": cls["pattern"],
-                        "int_id": inode.intersection_id,
-                        "intersection_id": inode.intersection_id,
-                        "leg_id": sid,
-                        "segment_id": sid,
-                        "lane_no": 0 if is_bk else (cur_veh_idx + 1),
-                        "verification_state": "confirmed_present",
-                        "source_image": tile.source_image,
-                        "source_image_date": tile.source_image_date,
-                        "grade": "imagery_derived",
-                    }
-                    if "arrow_kind" in cls:
-                        props["arrow_kind"] = cls["arrow_kind"]
-                    if "label" in cls:
-                        props["label"] = cls["label"]
-                    emitted.append(_make_point_feature(px_2229, py_2229, props))
+                    _emit_point_if_clear(cls, s_ins, t_center_pt, cur_veh_idx + 1, is_bk)
 
             if arm_vis_ok:
                 arms_visible += 1
